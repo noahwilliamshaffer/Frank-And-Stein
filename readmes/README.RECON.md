@@ -662,6 +662,19 @@ Partial Recon lets you run any single tool from the pipeline independently, with
 
 > **[Wiki: Recon Pipeline Workflow -- Partial Recon](https://github.com/samugit83/redamon/wiki/Recon-Pipeline-Workflow#partial-recon)**
 
+### Passive-Intelligence Modules (ported from eBruno-Sec/MISC)
+
+Four additional passive / read-only recon modules extend the pipeline with intelligence
+capabilities imported from the `eBruno-Sec/MISC` **apolaki** agent. They are runnable
+standalone (each has a CLI) and via Partial Recon (`tool_id`s `Dorks`, `CloudIntel`,
+`DnsIntel`, `GithubRecon`). See **[README.PASSIVE_INTEL.md](README.PASSIVE_INTEL.md)** for
+full details. In short:
+
+- **`dorks`** — offline generation of scoped search-operator (Google-dork) queries.
+- **`cloud_intel`** — AWS/Azure/GCP/Cloudflare/Fastly + object-storage fingerprinting.
+- **`dns_intel`** — passive DNS: SPF/DMARC, CAA/MX/NS, SaaS-vendor fingerprints, ASN/range.
+- **`github_recon`** — GitHub code-search dorking for leaked secrets referencing the target.
+
 ---
 
 ## 📋 Scan Modules Explained

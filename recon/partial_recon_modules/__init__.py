@@ -22,3 +22,4 @@ from .parameter_discovery import run_paramspider, run_arjun, run_kiterunner
 from .js_analysis import run_jsrecon
 from .vulnerability_scanning import run_nuclei, run_security_checks_partial
 from .osint_enrichment import run_shodan, run_urlscan, run_uncover, run_osint_enrichment
+from .passive_intel import run_dorks, run_cloud_intel, run_dns_intel, run_github_recon

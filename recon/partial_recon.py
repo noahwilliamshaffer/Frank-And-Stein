@@ -21,6 +21,12 @@ Currently supported tool_ids:
   - Shodan: runs run_shodan_enrichment() from shodan_enrich.py
   - Urlscan: runs run_urlscan_discovery_only() from urlscan_enrich.py
   - OsintEnrichment: runs OSINT sub-tools (Censys, FOFA, OTX, etc.) in parallel
+  - Dorks: runs run_dork_generation() from dorks.py (passive, offline)
+  - CloudIntel: runs run_cloud_intel() from cloud_intel.py (cloud provider/storage fp)
+  - DnsIntel: runs run_dns_intel() from dns_intel.py (passive DNS: SPF/DMARC/vendors/ASN)
+  - GithubRecon: runs run_github_recon() from github_recon.py (GitHub code-search secrets)
+
+The last four are passive-intelligence modules ported from eBruno-Sec/MISC (apolaki).
 """
 
 import os
@@ -84,6 +90,12 @@ from recon.partial_recon_modules.osint_enrichment import (
     run_urlscan,
     run_uncover,
     run_osint_enrichment,
+)
+from recon.partial_recon_modules.passive_intel import (
+    run_dorks,
+    run_cloud_intel,
+    run_dns_intel,
+    run_github_recon,
 )
 
 
@@ -157,6 +169,14 @@ def main():
         run_uncover(config)
     elif tool_id == "OsintEnrichment":
         run_osint_enrichment(config)
+    elif tool_id == "Dorks":
+        run_dorks(config)
+    elif tool_id == "CloudIntel":
+        run_cloud_intel(config)
+    elif tool_id == "DnsIntel":
+        run_dns_intel(config)
+    elif tool_id == "GithubRecon":
+        run_github_recon(config)
     else:
         print(f"[!][Partial Recon] Unknown tool_id: {tool_id}")
         sys.exit(1)

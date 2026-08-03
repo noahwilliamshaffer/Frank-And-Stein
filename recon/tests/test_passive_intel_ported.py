@@ -1,0 +1,152 @@
+"""
+Unit tests for the passive-intelligence recon modules ported from eBruno-Sec/MISC
+(apolaki): dorks, cloud_intel, dns_intel, github_recon.
+
+Only the pure/deterministic logic is tested here (query building, record parsing,
+fingerprint matching, secret detection + redaction, hit classification). The network
+paths (DoH fetch, HTTP probe, GitHub code-search) are thin wrappers exercised at
+integration time and deliberately not hit from unit tests.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from recon.main_recon_modules import dorks, cloud_intel, dns_intel, github_recon
+
+
+# ── dorks ────────────────────────────────────────────────────────
+def test_dorks_clean_host_strips_scheme_path_port_wildcard():
+    assert dorks._clean_host("https://Sub.Example.com:8443/a/b") == "sub.example.com"
+    assert dorks._clean_host("*.example.com") == "example.com"
+
+
+def test_dorks_generate_scopes_every_query_to_target():
+    d = dorks.generate("example.com")
+    assert d["target"] == "example.com"
+    assert d["flat"], "expected generated queries"
+    # every query is scoped with site: to the authorized target (defence in depth)
+    assert all(("site:" in q and "example.com" in q) for q in d["flat"])
+
+
+def test_dorks_rejects_non_host_input():
+    d = dorks.generate("this is not a host")
+    assert d["groups"] == [] and d["flat"] == []
+
+
+def test_dorks_markdown_contains_target_and_passive_note():
+    md = dorks.as_markdown("example.com")
+    assert "example.com" in md and "does not auto-scrape" in md
+
+
+# ── cloud_intel ──────────────────────────────────────────────────
+def test_cloud_provider_from_headers_beats_cname():
+    # a Cloudflare header wins even if the CNAME looks like AWS
+    prov = cloud_intel.fingerprint_provider({"CF-RAY": "x"}, cname="d.cloudfront.net")
+    assert prov == "cloudflare"
+
+
+def test_cloud_provider_from_cname_when_no_headers():
+    assert cloud_intel.fingerprint_provider(cname="foo.azurewebsites.net") == "azure"
+    assert cloud_intel.fingerprint_provider(cname="app.run.app") == "gcp"
+    assert cloud_intel.fingerprint_provider() == "unknown"
+
+
+def test_cloud_storage_bucket_shapes():
+    assert cloud_intel.storage_bucket("https://b.s3.amazonaws.com/k") == "b.s3.amazonaws.com"
+    assert cloud_intel.storage_bucket("acct.blob.core.windows.net") == "acct.blob.core.windows.net"
+    assert cloud_intel.storage_bucket("https://example.com/") is None
+
+
+def test_cloud_analyze_is_cloud_when_bucket_even_if_provider_unknown():
+    v = cloud_intel.analyze(url="https://b.s3.amazonaws.com/k")
+    assert v["is_cloud"] and v["storage_bucket"] == "b.s3.amazonaws.com"
+
+
+def test_cloud_storage_exposure_oracle():
+    assert cloud_intel.storage_exposure(200, "<ListBucketResult>...</ListBucketResult>")[0] is True
+    assert cloud_intel.storage_exposure(403, "<ListBucketResult>")[0] is False
+    assert cloud_intel.storage_exposure(200, "just a normal page")[0] is False
+
+
+# ── dns_intel ────────────────────────────────────────────────────
+def test_dns_parse_spf_and_dmarc():
+    assert dns_intel.parse_spf(['"v=spf1 include:_spf.google.com ~all"']).startswith("v=spf1")
+    assert dns_intel.parse_dmarc(['"v=DMARC1; p=reject"']).lower().startswith("v=dmarc1")
+    assert dns_intel.parse_spf(['"nope"']) == ""
+
+
+def test_dns_vendor_fingerprints_from_txt():
+    vendors = dns_intel.vendors_from_txt([
+        "okta-verification=abc", "stripe-verification=xyz", "unrelated=1",
+    ])
+    assert "Okta" in vendors and "Stripe" in vendors
+
+
+def test_dns_match_takeover_needs_provider_cname_and_signature():
+    hit = dns_intel.match_takeover(
+        "x.example.com", "foo.github.io", 200, "There isn't a GitHub Pages site here")
+    assert hit and hit["service"] == "GitHub Pages" and hit["severity"] == "CRITICAL"
+    # matching CNAME but a 404 with no body signature -> flagged HIGH for manual check
+    hit404 = dns_intel.match_takeover("x.example.com", "foo.github.io", 404, "")
+    assert hit404 and hit404["severity"] == "HIGH"
+    # no provider CNAME -> no takeover candidate
+    assert dns_intel.match_takeover("x.example.com", "example.com", 404, "") is None
+
+
+def test_dns_is_junk_host_conservative():
+    assert dns_intel.is_junk_host("hostmaster.example.com") is True
+    assert dns_intel.is_junk_host("a.a.example.com") is True   # repeated consecutive label
+    assert dns_intel.is_junk_host("www.example.com") is False
+    assert dns_intel.is_junk_host("api.example.com") is False
+
+
+def test_dns_parse_cymru_records():
+    asn = dns_intel.parse_cymru_asn("15169 | 8.8.8.0/24 | US | arin | 2000-03-30")
+    assert asn["asn"] == "15169" and asn["prefix"] == "8.8.8.0/24" and asn["country"] == "US"
+    assert dns_intel.parse_cymru_asname("15169 | US | arin | 2000-03-30 | GOOGLE, US") == "GOOGLE, US"
+
+
+# ── github_recon ─────────────────────────────────────────────────
+def test_github_build_dorks_dedupes_and_pairs_secrets():
+    ds = github_recon.build_dorks("example.com", "exampleorg")
+    assert any("filename:.env" in q for q in ds)
+    assert any("aws_access_key_id" in q for q in ds)
+    assert len(ds) == len(set(ds))  # deduped
+
+
+def test_github_scan_secrets_detects_and_redacts():
+    hits = github_recon.scan_secrets("aws_access_key_id = AKIAIOSFODNN7EXAMPLE")
+    assert any(h["type"] == "AWS Access Key ID" for h in hits)
+    g = github_recon.scan_secrets("key: AIzaSyD1234567890abcdefghijklmnopqrstuv")
+    assert g and "..." in g[0]["match"]          # redacted, not the raw value
+    assert "AIzaSyD1234567890abcdefghijklmnopqrstuv" not in g[0]["match"]
+
+
+def test_github_parse_code_search():
+    data = {"items": [{
+        "repository": {"full_name": "acme/app"},
+        "path": ".env", "html_url": "https://github.com/acme/app/blob/x/.env",
+        "text_matches": [{"fragment": "token = AKIAIOSFODNN7EXAMPLE"}],
+    }]}
+    items = github_recon.parse_code_search(data)
+    assert items[0]["repo"] == "acme/app" and items[0]["fragments"]
+
+
+def test_github_classify_secret_vs_lead_vs_none():
+    secret_item = {"repo": "a/b", "path": ".env", "url": "http://x",
+                   "fragments": ["token = AKIAIOSFODNN7EXAMPLE"]}
+    f = github_recon.classify_hit(secret_item, "example.com", '"example.com" filename:.env')
+    assert f and "secret-leak" in f["tags"]
+
+    lead_item = {"repo": "a/b", "path": "config.yml", "url": "", "fragments": ["nothing sensitive"]}
+    lead = github_recon.classify_hit(lead_item, "example.com", '"example.com" filename:config')
+    assert lead and lead["tags"] == ["github-recon"]
+
+    plain = {"repo": "a/b", "path": "README.md", "url": "", "fragments": ["we use example.com"]}
+    assert github_recon.classify_hit(plain, "example.com", '"example.com" password') is None

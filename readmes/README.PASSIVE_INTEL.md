@@ -1,0 +1,88 @@
+# Passive-Intelligence Recon Modules
+
+Four passive / read-only reconnaissance modules ported into the RedAmon recon pipeline
+from the [`eBruno-Sec/MISC`](https://github.com/eBruno-Sec/MISC) **apolaki** autonomous
+pentesting agent. They add recon capabilities the base pipeline did not have, following
+the same module conventions as the rest of `recon/main_recon_modules/` (a `run_*` entry
+function, a `settings` parameter, JSON reports written to `output/`, and a standalone
+CLI).
+
+All four are **passive against the target**: `dorks` performs no network I/O at all;
+`dns_intel` resolves only over DNS-over-HTTPS; `cloud_intel` makes at most one read-only
+HTTP request; `github_recon` queries `github.com` (never the target) and redacts any
+secret samples it surfaces. Use them only against authorized scope.
+
+| Module | tool_id | Network | What it adds over the base pipeline |
+|---|---|---|---|
+| `dorks.py` | `Dorks` | none (offline) | Scoped search-operator query generation (no equivalent existed) |
+| `cloud_intel.py` | `CloudIntel` | 1 read-only HTTP + CNAME | Cloud provider + public object-storage fingerprinting (base had only CDN ranges / takeover) |
+| `dns_intel.py` | `DnsIntel` | DoH only | SaaS-vendor fingerprints, CAA/MX/NS, SPF/DMARC policy, ASN/BGP range (base only flagged *missing* SPF/DMARC) |
+| `github_recon.py` | `GithubRecon` | github.com code search | Broad leaked-secret discovery across all public GitHub (distinct from `github_secret_hunt`, which deep-scans one known org) |
+
+## Provenance / attribution
+
+These modules are adapted from the following files in `eBruno-Sec/MISC` (`apolaki/agent/`):
+`dorks.py`, `cloud_intel.py`, `dns_recon.py`, and `github_recon.py`. The pure /
+deterministic cores (dork templates, DNS record parsers, cloud fingerprint tables,
+GitHub dork builder / parser / classifier) are preserved; the apolaki-specific glue was
+replaced to fit this pipeline:
+
+- the async `httpx` DoH fetch in `dns_recon.py` was reimplemented synchronously with
+  `requests` and the module renamed `dns_intel.py` (to avoid colliding with the existing
+  `domain_recon.py`);
+- the apolaki asset-graph ingest helper in `cloud_intel.py` was dropped in favour of the
+  standard JSON report;
+- `github_recon.py`'s dependency on apolaki's `codereview.scan_secrets` was replaced with
+  a self-contained, high-signal secret scanner so the module has no cross-package imports.
+
+## Usage
+
+### Standalone (CLI)
+
+```bash
+# Passive dork queries (offline) — also prints markdown with --markdown
+python recon/main_recon_modules/dorks.py example.com --markdown
+
+# Cloud provider / storage fingerprint (one read-only HTTP request + CNAME lookup)
+python recon/main_recon_modules/cloud_intel.py example.com
+python recon/main_recon_modules/cloud_intel.py example.com --no-probe   # static only
+
+# Passive DNS intelligence (DoH)
+python recon/main_recon_modules/dns_intel.py example.com
+
+# GitHub code-search recon (needs your own read-only PAT)
+export GITHUB_TOKEN=ghp_xxx   # or BBH_GITHUB_TOKEN
+python recon/main_recon_modules/github_recon.py example.com --org exampleorg
+```
+
+Each writes a JSON report to `recon/main_recon_modules/output/<module>_<target>.json`.
+Pass `--no-save` to skip the file.
+
+### Via Partial Recon
+
+Set `PARTIAL_RECON_CONFIG` to a JSON file and invoke `recon/partial_recon.py`. The
+config `tool_id` selects the module; `domain` (or `target`) is the target:
+
+```json
+{ "tool_id": "DnsIntel", "domain": "example.com" }
+```
+
+`GithubRecon` also accepts `org`, `extra_terms`, `github_token`, and `max_dorks`;
+`CloudIntel` accepts `probe` (default `true`).
+
+## GitHub recon — token & rate limits
+
+`github_recon` requires the **operator's own** read-only GitHub Personal Access Token
+(no scopes needed for public read) purely to lift GitHub's code-search rate limit. Set
+`GITHUB_TOKEN` or `BBH_GITHUB_TOKEN`, or pass `--token` / `github_token` in the partial
+config. Without a token the module skips gracefully. Requests are paced
+(`GITHUB_RECON_DELAY`, default 2s) and stop politely on HTTP 403/429.
+
+## Tests
+
+Pure-logic unit tests live in
+[`recon/tests/test_passive_intel_ported.py`](../recon/tests/test_passive_intel_ported.py):
+
+```bash
+python -m pytest recon/tests/test_passive_intel_ported.py -q
+```
