@@ -1,0 +1,216 @@
+# GungnirPT local development stack.
+#
+# Network design (spec §6, §16):
+#   - backend network: api, worker, sanitizer, postgres, redis, neo4j, minio
+#   - sanitizer network: sanitizer + redis only (sanitizer is isolated from
+#     databases; it posts results back to the API via the internal endpoint)
+#   - per-job tool networks: created and destroyed by the worker per
+#     execution, with iptables-scoped egress to approved targets only.
+#     Tool containers attach ONLY to their per-job network and cannot
+#     reach the api, worker, postgres, redis, neo4j, or minio.
+#
+# This file defines the long-lived services. Per-job tool networks are
+# created dynamically by the worker via the Docker SDK.
+
+name: gungnirpt
+
+networks:
+  backend:
+    name: gungnirpt-backend
+    driver: bridge
+  sanitizer-net:
+    name: gungnirpt-sanitizer
+    driver: bridge
+
+volumes:
+  postgres-data:
+  neo4j-data:
+  neo4j-logs:
+  redis-data:
+  minio-data:
+
+services:
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infra/db/postgres/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    networks:
+      - backend
+    ports:
+      # Exposed only on loopback for local dev access (psql, GUI tools).
+      # Remove in production.
+      - "127.0.0.1:5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    networks:
+      - backend
+      - sanitizer-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  neo4j:
+    image: neo4j:5-community
+    restart: unless-stopped
+    environment:
+      NEO4J_AUTH: ${NEO4J_AUTH}
+      NEO4J_PLUGINS: '["apoc"]'
+      NEO4J_dbms_security_procedures_unrestricted: apoc.*
+      NEO4J_dbms_security_procedures_allowlist: apoc.*
+    volumes:
+      - neo4j-data:/data
+      - neo4j-logs:/logs
+      - ./infra/db/neo4j/init.cypher:/var/lib/neo4j/import/init.cypher:ro
+    networks:
+      - backend
+    ports:
+      - "127.0.0.1:7474:7474"
+      - "127.0.0.1:7687:7687"
+    healthcheck:
+      test: ["CMD-SHELL", "wget --quiet --tries=1 --spider http://localhost:7474 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes:
+      - minio-data:/data
+    networks:
+      - backend
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # MinIO bucket bootstrap: one-shot job to create required buckets.
+  minio-init:
+    image: minio/mc:latest
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      sh -c "
+      mc alias set local http://minio:9000 $$MINIO_ROOT_USER $$MINIO_ROOT_PASSWORD &&
+      mc mb --ignore-existing local/$$MINIO_BUCKET_RAW_OUTPUT &&
+      mc mb --ignore-existing local/$$MINIO_BUCKET_EVIDENCE &&
+      mc mb --ignore-existing local/$$MINIO_BUCKET_REPORTS &&
+      echo 'MinIO buckets ready'
+      "
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_BUCKET_RAW_OUTPUT: ${MINIO_BUCKET_RAW_OUTPUT}
+      MINIO_BUCKET_EVIDENCE: ${MINIO_BUCKET_EVIDENCE}
+      MINIO_BUCKET_REPORTS: ${MINIO_BUCKET_REPORTS}
+    networks:
+      - backend
+    restart: "no"
+
+  api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - backend
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      # Hot-reload in dev. Remove in production.
+      - ./apps/api/src:/app/src:ro
+
+  worker:
+    build:
+      context: ./apps/worker
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - backend
+    volumes:
+      # Worker needs Docker access to launch per-job tool containers.
+      # The worker process runs as a non-root user; the docker socket is
+      # mounted read/write but the worker code only calls the high-level
+      # Docker SDK to create scoped, capability-dropped containers.
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./apps/worker/src:/app/src:ro
+
+  sanitizer:
+    build:
+      context: ./apps/sanitizer
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      redis:
+        condition: service_healthy
+    # Note: sanitizer is on its OWN network. It reaches Redis (for queue
+    # pickup) and posts results to the API via the internal-secret
+    # endpoint. It has no direct access to postgres, neo4j, or minio.
+    networks:
+      - sanitizer-net
+    extra_hosts:
+      # Allow sanitizer to reach api by name across networks.
+      # api is on backend; we resolve via host bridging.
+      - "api:host-gateway"
+
+  frontend:
+    build:
+      context: ./apps/frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      - api
+    networks:
+      - backend
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./apps/frontend/src:/app/src:ro

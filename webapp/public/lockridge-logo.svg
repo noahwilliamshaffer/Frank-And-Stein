@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none" role="img" aria-label="LockridgeSecurity">
+  <!-- LockridgeSecurity mark: orange padlock outline with stylized LR
+       inside the body, and a key (S-stem) emerging from the right.
+       Drop a real PNG at public/lockridge-logo.png to replace this
+       placeholder. -->
+  <defs>
+    <linearGradient id="lrOrange" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fb923c"/>
+      <stop offset="100%" stop-color="#ea580c"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Shackle -->
+  <path d="M88 96 V72 a40 40 0 0 1 80 0 V96"
+        stroke="url(#lrOrange)" stroke-width="20" stroke-linecap="square" fill="none"/>
+
+  <!-- Padlock body -->
+  <rect x="56" y="96" width="144" height="128" rx="8" fill="url(#lrOrange)"/>
+
+  <!-- Keyhole -->
+  <circle cx="128" cy="150" r="14" fill="#fff7ed"/>
+  <rect x="121" y="158" width="14" height="32" fill="#fff7ed"/>
+
+  <!-- Stylized "LR" cutout (negative space, white) -->
+  <path d="M78 118 V204 H106 V196 H88 V118 Z" fill="#fff7ed" opacity="0.18"/>
+  <path d="M148 118 V204 H158 V172 H172 L184 204 H196 L182 168
+           a18 18 0 0 0 0 -36 H148 Z M158 128 H180 a8 8 0 0 1 0 36 H158 Z"
+        fill="#fff7ed" opacity="0.18"/>
+
+  <!-- Key (S-stem) -->
+  <circle cx="220" cy="124" r="14" fill="none" stroke="url(#lrOrange)" stroke-width="8"/>
+  <rect x="216" y="138" width="8" height="60" fill="url(#lrOrange)"/>
+  <rect x="216" y="184" width="14" height="6" fill="url(#lrOrange)"/>
+  <rect x="216" y="194" width="10" height="6" fill="url(#lrOrange)"/>
+</svg>

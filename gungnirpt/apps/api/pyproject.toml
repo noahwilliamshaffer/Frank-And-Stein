@@ -1,0 +1,78 @@
+# GungnirPT API package metadata.
+# Source of truth for dependencies is the Dockerfile install layer.
+# This pyproject.toml is for tooling (pytest, ruff, mypy) and editable
+# installs during local dev.
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gungnirpt-api"
+version = "0.1.0"
+description = "GungnirPT API — orchestration platform for authorized pentesting"
+authors = [
+    { name = "Noah Shaffer", email = "noah@lockridgesecurity.com" }
+]
+license = { text = "MIT" }
+requires-python = ">=3.12"
+readme = { file = "../../README.md", content-type = "text/markdown" }
+
+dependencies = [
+    "fastapi[standard]>=0.115,<0.120",
+    "uvicorn[standard]>=0.32,<0.40",
+    "sqlalchemy[asyncio]>=2.0,<2.1",
+    "asyncpg>=0.30,<0.31",
+    "pydantic>=2.9,<3",
+    "pydantic-settings>=2.6,<3",
+    "python-jose[cryptography]>=3.3,<4",
+    "passlib[bcrypt]>=1.7,<2",
+    "python-multipart>=0.0.20,<0.1",
+    "redis>=5.2,<6",
+    "httpx>=0.28,<0.29",
+    "anthropic>=0.40,<1",
+    "minio>=7.2,<8",
+    "neo4j>=5.27,<6",
+    "docker>=7.1,<8",
+    "orjson>=3.10,<4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "pytest-cov>=6.0",
+    "ruff>=0.7",
+    "mypy>=1.13",
+    "types-python-jose",
+    "types-passlib",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+filterwarnings = [
+    "error::DeprecationWarning",
+    "ignore::DeprecationWarning:passlib.*",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "N", "ASYNC", "S", "C4", "SIM", "PL"]
+ignore = ["S101", "PLR0913"]  # allow assert in tests; allow many args in factory fns
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "PLR2004"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
