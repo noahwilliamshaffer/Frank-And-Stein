@@ -122,6 +122,16 @@ def run_exposure_scan(config: dict) -> None:
     print("\n[+][Partial Recon] Exposure scan completed successfully")
 
 
+def run_fingerprint_scan(config: dict) -> None:
+    """Fingerprint the target's tech stack from a single HTTP response."""
+    from recon.main_recon_modules.fingerprint_scan import run_fingerprint_scan as _run
+    target = _target(config)
+    _banner("Tech-Stack Fingerprint", target)
+    settings = _load_settings()
+    _run(target, save_output=True, settings=settings)
+    print("\n[+][Partial Recon] Fingerprint completed successfully")
+
+
 def run_cloud_iam(config: dict) -> None:
     """Analyze a supplied IaC document for cloud IAM misconfiguration (offline)."""
     from recon.main_recon_modules.cloud_iam import run_cloud_iam as _run

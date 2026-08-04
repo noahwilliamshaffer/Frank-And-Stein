@@ -50,6 +50,7 @@ function buildSummary(params: Record<string, unknown>) {
     sourceMapEnabled: 'Source Maps',
     exposureEnabled: 'Exposed Files',
     cloudIamEnabled: 'Cloud IAM',
+    fingerprintEnabled: 'Tech Fingerprint',
     osintEnrichmentEnabled: 'OSINT Enrichment',
     shodanEnabled: 'Shodan',
     urlscanEnabled: 'URLScan',

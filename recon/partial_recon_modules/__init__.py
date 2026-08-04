@@ -31,4 +31,5 @@ from .passive_intel import (
     run_sourcemap_intel,
     run_exposure_scan,
     run_cloud_iam,
+    run_fingerprint_scan,
 )

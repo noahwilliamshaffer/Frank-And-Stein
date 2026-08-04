@@ -1338,6 +1338,7 @@ def run_domain_recon(target: str, anonymous: bool = False, bruteforce: bool = Fa
         'cloud_intel': ('CLOUD_INTEL_ENABLED', 'recon.main_recon_modules.cloud_intel', 'run_cloud_intel'),
         'dependency_intel': ('DEPENDENCY_INTEL_ENABLED', 'recon.main_recon_modules.dependency_intel', 'run_dependency_intel'),
         'sourcemap_intel': ('SOURCEMAP_ENABLED', 'recon.main_recon_modules.sourcemap_intel', 'run_sourcemap_intel'),
+        'fingerprint': ('FINGERPRINT_ENABLED', 'recon.main_recon_modules.fingerprint_scan', 'run_fingerprint_scan'),
     }
     enabled_passive = {
         name: cfg for name, cfg in _passive_intel_tools.items()

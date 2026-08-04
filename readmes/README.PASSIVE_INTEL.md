@@ -22,6 +22,7 @@ secret samples it surfaces. Use them only against authorized scope.
 | `sourcemap_intel.py` | `SourceMap` | read-only GET of served JS + `.map` | Recover original pre-minification source from `*.js.map` (`sourcesContent`): hidden routes, internal endpoints, feature flags, secret leads |
 | `exposure_scan.py` | `Exposure` | read-only GETs of curated paths (active) | Content-validated exposed-file detection (.git/.env/.aws/backups/phpinfo), `.git` source-recovery escalation, browsable-directory harvest, poison-null-byte extension bypass |
 | `cloud_iam.py` | `CloudIam` | none (offline IaC analysis) | IAM misconfig analysis of a supplied Terraform/CloudFormation/Azure/GCP IaC document: wildcard/admin actions, public resources, privilege-escalation paths, firewalls open to 0.0.0.0/0, admin-without-2FA |
+| `fingerprint_scan.py` | `Fingerprint` | one read-only GET | Binary-free tech-stack fingerprinting from headers / Set-Cookie names / HTML+JS signatures; flags precise version banners as a low-sev disclosure (CVE-lookup pointer). Complements the pipeline's Wappalyzer detection |
 
 > **`CloudIam` needs an IaC document, not a target domain** — it analyzes a Terraform plan
 > JSON / CloudFormation template / Azure role JSON / GCP IAM policy. The module + CLI +

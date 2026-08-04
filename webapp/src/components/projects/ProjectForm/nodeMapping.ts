@@ -11,6 +11,7 @@ export const SECTION_INPUT_MAP: Record<string, string[]> = {
   SourceMap:          ['BaseURL', 'Domain', 'Endpoint'],
   Exposure:           ['BaseURL', 'Domain'],
   CloudIam:           ['Domain'],
+  Fingerprint:        ['Domain', 'Subdomain'],
   Naabu:              ['IP', 'Subdomain'],
   Masscan:            ['IP'],
   Nmap:               ['IP', 'Port'],

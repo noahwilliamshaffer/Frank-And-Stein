@@ -21,6 +21,7 @@ import json
 
 from recon.main_recon_modules import dorks, cloud_intel, dns_intel, github_recon
 from recon.main_recon_modules import dependency_intel, sourcemap_intel, exposure_scan, cloud_iam
+from recon.main_recon_modules import fingerprint_scan
 
 
 # ── dorks ────────────────────────────────────────────────────────
@@ -295,3 +296,27 @@ def test_cloud_iam_gcp_alluser_binding_is_public():
 def test_cloud_iam_graceful_without_document():
     r = cloud_iam.run_cloud_iam(iac_doc=None, save_output=False)
     assert r["metadata"].get("skipped") and r["cloud_iam"]["finding_count"] == 0
+
+
+# ── fingerprint_scan ─────────────────────────────────────────────
+def test_fingerprint_headers_cookies_body():
+    techs = fingerprint_scan.fingerprint(
+        {"Server": "nginx/1.18.0", "X-Powered-By": "PHP/7.4.3"},
+        "PHPSESSID=abc; path=/",
+        '<meta name="generator" content="WordPress 6.1"><script src="jquery-3.3.1.min.js"></script>',
+    )
+    names = {t["name"] for t in techs}
+    assert {"nginx", "PHP", "WordPress"} <= names
+    assert any(t["name"] == "jQuery" and t["version"] == "3.3.1" for t in techs)
+
+
+def test_fingerprint_version_disclosures():
+    techs = fingerprint_scan.fingerprint({"Server": "Apache/2.4.49"}, "", "")
+    vd = fingerprint_scan.version_disclosures(techs)
+    assert any(t["name"] == "Apache" and t["version"] == "2.4.49" for t in vd)
+
+
+def test_fingerprint_dedup_drops_versionless_duplicate():
+    techs = fingerprint_scan.fingerprint({}, "", "jquery-3.3.1.js and data-reactroot")
+    jq = [t for t in techs if t["name"] == "jQuery"]
+    assert len(jq) == 1 and jq[0]["version"] == "3.3.1"

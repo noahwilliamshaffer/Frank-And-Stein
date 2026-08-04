@@ -29,6 +29,7 @@ Currently supported tool_ids:
   - SourceMap: runs run_sourcemap_intel() from sourcemap_intel.py (JS source-map recovery)
   - Exposure: runs run_exposure_scan() from exposure_scan.py (exposed-file / info-disclosure)
   - CloudIam: runs run_cloud_iam() from cloud_iam.py (offline IaC IAM misconfig analysis)
+  - Fingerprint: runs run_fingerprint_scan() from fingerprint_scan.py (binary-free tech fp)
 
 The above intel/analysis modules are ported from eBruno-Sec/MISC (apolaki).
 """
@@ -104,6 +105,7 @@ from recon.partial_recon_modules.passive_intel import (
     run_sourcemap_intel,
     run_exposure_scan,
     run_cloud_iam,
+    run_fingerprint_scan,
 )
 
 
@@ -193,6 +195,8 @@ def main():
         run_exposure_scan(config)
     elif tool_id == "CloudIam":
         run_cloud_iam(config)
+    elif tool_id == "Fingerprint":
+        run_fingerprint_scan(config)
     else:
         print(f"[!][Partial Recon] Unknown tool_id: {tool_id}")
         sys.exit(1)

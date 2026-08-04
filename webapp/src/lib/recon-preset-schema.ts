@@ -431,6 +431,7 @@ export const reconPresetSchema = z.object({
   sourceMapEnabled: bool,
   exposureEnabled: bool,
   cloudIamEnabled: bool,
+  fingerprintEnabled: bool,
 
   // -- OSINT Enrichment --
   osintEnrichmentEnabled: bool,
