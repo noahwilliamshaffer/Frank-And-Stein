@@ -23,6 +23,17 @@ secret samples it surfaces. Use them only against authorized scope.
 | `exposure_scan.py` | `Exposure` | read-only GETs of curated paths (active) | Content-validated exposed-file detection (.git/.env/.aws/backups/phpinfo), `.git` source-recovery escalation, browsable-directory harvest, poison-null-byte extension bypass |
 | `cloud_iam.py` | `CloudIam` | none (offline IaC analysis) | IAM misconfig analysis of a supplied Terraform/CloudFormation/Azure/GCP IaC document: wildcard/admin actions, public resources, privilege-escalation paths, firewalls open to 0.0.0.0/0, admin-without-2FA |
 | `fingerprint_scan.py` | `Fingerprint` | one read-only GET | Binary-free tech-stack fingerprinting from headers / Set-Cookie names / HTML+JS signatures; flags precise version banners as a low-sev disclosure (CVE-lookup pointer). Complements the pipeline's Wappalyzer detection |
+| `playbook.py` (+ `playbook_engine.py`, `playbook_remediation.py`) | `Playbook` | none (rule engine) | **Round Table advisory engine** — 100% rule-based (no AI, no exploitation). For every surface recon uncovers, emits a structured test playbook: what/where/how/payloads/confidence/tools/step-by-step cURL/WSTG+PortSwigger refs. Runs last over the full recon (or a supplied context) |
+
+> **`Playbook` is advisory, not exploitation** — it emits *what a human should test and how*,
+> distilled from OWASP WSTG / PortSwigger / PayloadsAllTheThings. This is the ideal fit for
+> GungnirPT's "the AI suggests and explains; it never takes dangerous action" posture. The
+> rule engine (`guidance.py`) + fix snippets (`remediation.py`) are ported verbatim into
+> `recon/main_recon_modules/`; `playbook.py` is the pipeline adapter (shapes recon output into the
+> engine's context, or gathers accurate SPF/DMARC/CAA signals for a bare domain so it never
+> invents a "missing" finding). In a full scan it runs as **GROUP 9**, last, over the
+> complete result. A richer card **viewer** in the webapp is a tracked fast-follow (the JSON
+> cards render in the report today).
 
 > **`CloudIam` needs an IaC document, not a target domain** — it analyzes a Terraform plan
 > JSON / CloudFormation template / Azure role JSON / GCP IAM policy. The module + CLI +

@@ -51,6 +51,7 @@ function buildSummary(params: Record<string, unknown>) {
     exposureEnabled: 'Exposed Files',
     cloudIamEnabled: 'Cloud IAM',
     fingerprintEnabled: 'Tech Fingerprint',
+    playbookEnabled: 'Test Playbook',
     osintEnrichmentEnabled: 'OSINT Enrichment',
     shodanEnabled: 'Shodan',
     urlscanEnabled: 'URLScan',

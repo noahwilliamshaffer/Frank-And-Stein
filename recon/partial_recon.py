@@ -30,6 +30,7 @@ Currently supported tool_ids:
   - Exposure: runs run_exposure_scan() from exposure_scan.py (exposed-file / info-disclosure)
   - CloudIam: runs run_cloud_iam() from cloud_iam.py (offline IaC IAM misconfig analysis)
   - Fingerprint: runs run_fingerprint_scan() from fingerprint_scan.py (binary-free tech fp)
+  - Playbook: runs run_playbook() from playbook.py (rule-based advisory test playbooks)
 
 The above intel/analysis modules are ported from eBruno-Sec/MISC (apolaki).
 """
@@ -106,6 +107,7 @@ from recon.partial_recon_modules.passive_intel import (
     run_exposure_scan,
     run_cloud_iam,
     run_fingerprint_scan,
+    run_playbook,
 )
 
 
@@ -197,6 +199,8 @@ def main():
         run_cloud_iam(config)
     elif tool_id == "Fingerprint":
         run_fingerprint_scan(config)
+    elif tool_id == "Playbook":
+        run_playbook(config)
     else:
         print(f"[!][Partial Recon] Unknown tool_id: {tool_id}")
         sys.exit(1)

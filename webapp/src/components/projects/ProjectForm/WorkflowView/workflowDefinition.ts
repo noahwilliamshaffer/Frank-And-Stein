@@ -71,6 +71,8 @@ export const WORKFLOW_TOOLS: WorkflowToolDef[] = [
 
   // Group 8 - Security Checks
   { id: 'SecurityChecks', label: 'Security Checks', enabledField: 'securityCheckEnabled', group: 8, badge: 'active' },
+  // Advisory test-playbook engine (Round Table) ported from eBruno-Sec/MISC (apolaki)
+  { id: 'Playbook', label: 'Test Playbook', enabledField: 'playbookEnabled', group: 8, badge: 'passive' },
 ]
 
 // ---- Data node definitions ----

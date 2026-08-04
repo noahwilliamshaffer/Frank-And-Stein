@@ -132,6 +132,17 @@ def run_fingerprint_scan(config: dict) -> None:
     print("\n[+][Partial Recon] Fingerprint completed successfully")
 
 
+def run_playbook(config: dict) -> None:
+    """Build an advisory rule-based test playbook for the target's attack surface."""
+    from recon.main_recon_modules.playbook import run_playbook as _run
+    target = _target(config)
+    _banner("Advisory Test-Playbook (Round Table)", target)
+    settings = _load_settings()
+    _run(target, recon=config.get("recon"), combined_result=config.get("combined_result"),
+         save_output=True, settings=settings)
+    print("\n[+][Partial Recon] Playbook completed successfully")
+
+
 def run_cloud_iam(config: dict) -> None:
     """Analyze a supplied IaC document for cloud IAM misconfiguration (offline)."""
     from recon.main_recon_modules.cloud_iam import run_cloud_iam as _run

@@ -544,6 +544,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     'EXPOSURE_ENABLED': False,
     'CLOUD_IAM_ENABLED': False,
     'FINGERPRINT_ENABLED': False,
+    'PLAYBOOK_ENABLED': False,
 
     # OSINT & Threat Intelligence Enrichment
     'OSINT_ENRICHMENT_ENABLED': False,
@@ -1155,6 +1156,7 @@ def fetch_project_settings(project_id: str, webapp_url: str) -> dict[str, Any]:
     settings['EXPOSURE_ENABLED'] = project.get('exposureEnabled', DEFAULT_SETTINGS['EXPOSURE_ENABLED'])
     settings['CLOUD_IAM_ENABLED'] = project.get('cloudIamEnabled', DEFAULT_SETTINGS['CLOUD_IAM_ENABLED'])
     settings['FINGERPRINT_ENABLED'] = project.get('fingerprintEnabled', DEFAULT_SETTINGS['FINGERPRINT_ENABLED'])
+    settings['PLAYBOOK_ENABLED'] = project.get('playbookEnabled', DEFAULT_SETTINGS['PLAYBOOK_ENABLED'])
 
     # OSINT & Threat Intelligence Enrichment
     settings['OSINT_ENRICHMENT_ENABLED'] = project.get('osintEnrichmentEnabled', DEFAULT_SETTINGS['OSINT_ENRICHMENT_ENABLED'])

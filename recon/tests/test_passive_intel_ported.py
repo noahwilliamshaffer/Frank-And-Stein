@@ -21,7 +21,8 @@ import json
 
 from recon.main_recon_modules import dorks, cloud_intel, dns_intel, github_recon
 from recon.main_recon_modules import dependency_intel, sourcemap_intel, exposure_scan, cloud_iam
-from recon.main_recon_modules import fingerprint_scan
+from recon.main_recon_modules import fingerprint_scan, playbook
+from recon.main_recon_modules import playbook_engine
 
 
 # ── dorks ────────────────────────────────────────────────────────
@@ -320,3 +321,57 @@ def test_fingerprint_dedup_drops_versionless_duplicate():
     techs = fingerprint_scan.fingerprint({}, "", "jquery-3.3.1.js and data-reactroot")
     jq = [t for t in techs if t["name"] == "jQuery"]
     assert len(jq) == 1 and jq[0]["version"] == "3.3.1"
+
+
+# ── playbook engine (Round Table advisory) ──────────────────────
+def _sample_recon():
+    return {
+        "target": "example.com", "domain": "example.com",
+        "email": {"spf": "", "dmarc": "p=none"},
+        "caa_records": [],
+        "nuclei": [{"info": {"name": "CORS misconfig", "severity": "medium"},
+                    "host": "https://example.com", "matched-at": "https://example.com/"}],
+    }
+
+
+def test_playbook_engine_emits_structured_cards():
+    g = playbook_engine.build_guidance(_sample_recon())
+    assert g, "expected playbook cards"
+    keys = {c.get("key") for c in g}
+    assert "email-spoof" in keys and "nuclei" in keys
+    # cards carry the structured, human-runnable fields (advisory, not exploitation)
+    card = next(c for c in g if c.get("key") == "nuclei")
+    for field in ("title", "severity", "confidence", "what_to_test", "how_to_test"):
+        assert field in card, field
+
+
+def test_playbook_engine_consolidate_and_stats():
+    g = playbook_engine.build_guidance(_sample_recon())
+    cons = playbook_engine.consolidate(g)
+    stats = playbook_engine.guidance_stats(g)
+    assert len(cons) <= len(g) and stats["total"] == len(g)
+    assert "by_severity" in stats
+
+
+def test_playbook_adapter_maps_pipeline_result():
+    cr = {"metadata": {"target_domain": "example.com"},
+          "dns_intel": {"dns_intel": {"email": {"spf": "", "dmarc": "p=none"}, "caa_records": []}},
+          "nuclei": [{"info": {"name": "X", "severity": "high"}, "host": "https://example.com",
+                      "matched-at": "https://example.com/"}]}
+    ctx = playbook.build_recon_context(cr, "example.com")
+    assert ctx["domain"] == "example.com"
+    assert ctx["email"]["dmarc"] == "p=none"          # only populated because data was present
+    assert isinstance(ctx["nuclei"], list) and ctx["nuclei"]
+
+
+def test_playbook_adapter_does_not_invent_email_card():
+    # no email data in the result => email key omitted => no false "missing SPF/DMARC" assumption
+    ctx = playbook.build_recon_context({"metadata": {"target_domain": "example.com"}}, "example.com")
+    assert "email" not in ctx
+
+
+def test_playbook_run_with_explicit_recon():
+    r = playbook.run_playbook(recon=_sample_recon(), save_output=False)
+    assert r["metadata"]["scan_type"] == "playbook"
+    assert r["playbook"]["card_count"] == len(r["playbook"]["cards"])
+    assert any(c.get("key") == "email-spoof" for c in r["playbook"]["cards"])

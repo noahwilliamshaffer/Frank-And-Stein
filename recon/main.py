@@ -1589,6 +1589,26 @@ def run_domain_recon(target: str, anonymous: bool = False, bruteforce: bool = Fa
                       f"High: {graphql_summary['by_severity']['high']}, " +
                       f"Medium: {graphql_summary['by_severity']['medium']})")
 
+    # =====================================================================
+    # GROUP 9 — Advisory Test Playbook (Round Table, ported from apolaki)
+    # Runs LAST over the complete recon result: a 100% rule-based engine emits
+    # per-surface manual test guidance (what/how/payloads/refs) — no exploitation.
+    # Opt-in (PLAYBOOK_ENABLED default off).
+    # =====================================================================
+    if _settings.get('PLAYBOOK_ENABLED', False):
+        print(f"\n[*][Pipeline] GROUP 9: Advisory Test Playbook (Round Table)")
+        print("-" * 40)
+        try:
+            from recon.main_recon_modules.playbook import run_playbook
+            playbook_data = run_playbook(root_domain, combined_result=combined_result,
+                                         save_output=False, settings=_settings)
+            if playbook_data:
+                combined_result["playbook"] = playbook_data
+                combined_result["metadata"]["modules_executed"].append("playbook")
+                save_recon_file(combined_result, output_file)
+        except Exception as e:
+            print(f"[!][Playbook] Generation failed: {e}")
+
     print(f"[+][Pipeline] Output saved: {output_file}")
     print(f"{'=' * 70}")
 

@@ -769,6 +769,7 @@ model Project {
   exposureEnabled                       Boolean  @default(false) @map("exposure_enabled")
   cloudIamEnabled                       Boolean  @default(false) @map("cloud_iam_enabled")
   fingerprintEnabled                    Boolean  @default(false) @map("fingerprint_enabled")
+  playbookEnabled                       Boolean  @default(false) @map("playbook_enabled")
 
   // Subdomain Discovery Master Switch
   subdomainDiscoveryEnabled             Boolean  @default(true)  @map("subdomain_discovery_enabled")
