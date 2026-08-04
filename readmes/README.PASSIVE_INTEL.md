@@ -21,6 +21,15 @@ secret samples it surfaces. Use them only against authorized scope.
 | `dependency_intel.py` | `DependencyIntel` | read-only GET of served JS | SCA: fingerprint served JS libraries by exact version → map to known CVEs (guardrailed: no version ⇒ no CVE; capped at MEDIUM until reachability proven) |
 | `sourcemap_intel.py` | `SourceMap` | read-only GET of served JS + `.map` | Recover original pre-minification source from `*.js.map` (`sourcesContent`): hidden routes, internal endpoints, feature flags, secret leads |
 | `exposure_scan.py` | `Exposure` | read-only GETs of curated paths (active) | Content-validated exposed-file detection (.git/.env/.aws/backups/phpinfo), `.git` source-recovery escalation, browsable-directory harvest, poison-null-byte extension bypass |
+| `cloud_iam.py` | `CloudIam` | none (offline IaC analysis) | IAM misconfig analysis of a supplied Terraform/CloudFormation/Azure/GCP IaC document: wildcard/admin actions, public resources, privilege-escalation paths, firewalls open to 0.0.0.0/0, admin-without-2FA |
+
+> **`CloudIam` needs an IaC document, not a target domain** — it analyzes a Terraform plan
+> JSON / CloudFormation template / Azure role JSON / GCP IAM policy. The module + CLI +
+> partial-recon (`iac` / `iac_path` in the run config) are complete; the remaining UI piece
+> is a **document-upload/paste input in the partial-recon modal** (a new surface, tracked in
+> the integration plan). Without a document supplied it degrades gracefully to a "no IaC
+> document supplied" result. Live cloud-account collectors (AWS/Azure/GCP/Linode SDKs) need
+> operator credentials and are intentionally not part of this port.
 
 > `DependencyIntel` and `SourceMap` are Phase 1 items #1–2 from
 > [README.APOLAKI_INTEGRATION.md](README.APOLAKI_INTEGRATION.md). Their runners

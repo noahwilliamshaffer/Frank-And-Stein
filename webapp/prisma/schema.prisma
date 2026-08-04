@@ -767,6 +767,7 @@ model Project {
   dependencyIntelEnabled                Boolean  @default(false) @map("dependency_intel_enabled")
   sourceMapEnabled                      Boolean  @default(false) @map("source_map_enabled")
   exposureEnabled                       Boolean  @default(false) @map("exposure_enabled")
+  cloudIamEnabled                       Boolean  @default(false) @map("cloud_iam_enabled")
 
   // Subdomain Discovery Master Switch
   subdomainDiscoveryEnabled             Boolean  @default(true)  @map("subdomain_discovery_enabled")

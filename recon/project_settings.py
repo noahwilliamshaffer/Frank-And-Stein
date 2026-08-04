@@ -542,6 +542,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     'DEPENDENCY_INTEL_ENABLED': False,
     'SOURCEMAP_ENABLED': False,
     'EXPOSURE_ENABLED': False,
+    'CLOUD_IAM_ENABLED': False,
 
     # OSINT & Threat Intelligence Enrichment
     'OSINT_ENRICHMENT_ENABLED': False,
@@ -1151,6 +1152,7 @@ def fetch_project_settings(project_id: str, webapp_url: str) -> dict[str, Any]:
     settings['DEPENDENCY_INTEL_ENABLED'] = project.get('dependencyIntelEnabled', DEFAULT_SETTINGS['DEPENDENCY_INTEL_ENABLED'])
     settings['SOURCEMAP_ENABLED'] = project.get('sourceMapEnabled', DEFAULT_SETTINGS['SOURCEMAP_ENABLED'])
     settings['EXPOSURE_ENABLED'] = project.get('exposureEnabled', DEFAULT_SETTINGS['EXPOSURE_ENABLED'])
+    settings['CLOUD_IAM_ENABLED'] = project.get('cloudIamEnabled', DEFAULT_SETTINGS['CLOUD_IAM_ENABLED'])
 
     # OSINT & Threat Intelligence Enrichment
     settings['OSINT_ENRICHMENT_ENABLED'] = project.get('osintEnrichmentEnabled', DEFAULT_SETTINGS['OSINT_ENRICHMENT_ENABLED'])

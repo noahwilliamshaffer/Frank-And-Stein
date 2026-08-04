@@ -49,6 +49,7 @@ function buildSummary(params: Record<string, unknown>) {
     dependencyIntelEnabled: 'Dependency Intel',
     sourceMapEnabled: 'Source Maps',
     exposureEnabled: 'Exposed Files',
+    cloudIamEnabled: 'Cloud IAM',
     osintEnrichmentEnabled: 'OSINT Enrichment',
     shodanEnabled: 'Shodan',
     urlscanEnabled: 'URLScan',

@@ -20,7 +20,7 @@ if str(PROJECT_ROOT) not in sys.path:
 import json
 
 from recon.main_recon_modules import dorks, cloud_intel, dns_intel, github_recon
-from recon.main_recon_modules import dependency_intel, sourcemap_intel, exposure_scan
+from recon.main_recon_modules import dependency_intel, sourcemap_intel, exposure_scan, cloud_iam
 
 
 # ── dorks ────────────────────────────────────────────────────────
@@ -262,3 +262,36 @@ def test_exposure_directory_listing_and_harvest():
 def test_exposure_nullbyte_variants():
     nv = exposure_scan.nullbyte_variants("files/keystore.kdbx")
     assert any("%2500.md" in v for v in nv) and any("%00.txt" in v for v in nv)
+
+
+# ── cloud_iam (offline IaC IAM analysis) ─────────────────────────
+def test_cloud_iam_cfn_wildcard_and_public_bucket():
+    cfn = {"Resources": {
+        "AdminRole": {"Type": "AWS::IAM::Role", "Properties": {"Policies": [
+            {"PolicyDocument": {"Statement": [{"Effect": "Allow", "Action": "*", "Resource": "*"}]}}]}},
+        "Bucket": {"Type": "AWS::S3::Bucket", "Properties": {"AccessControl": "PublicRead"}},
+    }}
+    findings = cloud_iam.analyze(cloud_iam.normalize("aws", cfn))
+    cats = {f["tags"][2] for f in findings}
+    assert "cloud_iam_wildcard_action" in cats and "cloud_public_resource" in cats
+    wild = next(f for f in findings if f["tags"][2] == "cloud_iam_wildcard_action")
+    assert wild["severity"] == "critical" and wild["confidence"] == "confirmed"
+
+
+def test_cloud_iam_terraform_privilege_escalation():
+    tf = {"resources": [{"type": "aws_iam_policy", "name": "p", "values": {"name": "p", "policy": {
+        "Statement": [{"Effect": "Allow", "Action": ["iam:PassRole", "lambda:CreateFunction"], "Resource": "*"}]}}}]}
+    findings = cloud_iam.analyze(cloud_iam.normalize("aws", tf))
+    assert any(f["tags"][2] == "cloud_iam_privilege_escalation" for f in findings)
+
+
+def test_cloud_iam_gcp_alluser_binding_is_public():
+    gcp = {"bindings": [{"role": "roles/viewer", "members": ["allUsers"]}],
+           "resources": [{"type": "gcs_bucket", "name": "b"}]}
+    findings = cloud_iam.analyze(cloud_iam.normalize("gcp", gcp))
+    assert any(f["tags"][2] == "cloud_public_resource" for f in findings)
+
+
+def test_cloud_iam_graceful_without_document():
+    r = cloud_iam.run_cloud_iam(iac_doc=None, save_output=False)
+    assert r["metadata"].get("skipped") and r["cloud_iam"]["finding_count"] == 0

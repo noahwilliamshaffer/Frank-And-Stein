@@ -175,7 +175,7 @@ export interface PartialReconParams {
   settings_overrides?: Record<string, unknown>
 }
 
-export const PARTIAL_RECON_SUPPORTED_TOOLS = new Set(['SubdomainDiscovery', 'Naabu', 'Masscan', 'Nmap', 'Httpx', 'Katana', 'Hakrawler', 'Jsluice', 'Gau', 'Kiterunner', 'ParamSpider', 'Arjun', 'Ffuf', 'EndpointAiClassifier', 'JsRecon', 'GraphqlScan', 'Nuclei', 'SubdomainTakeover', 'VhostSni', 'SecurityChecks', 'Shodan', 'Urlscan', 'Uncover', 'OsintEnrichment', 'Dorks', 'CloudIntel', 'DnsIntel', 'GithubRecon', 'DependencyIntel', 'SourceMap', 'Exposure'])
+export const PARTIAL_RECON_SUPPORTED_TOOLS = new Set(['SubdomainDiscovery', 'Naabu', 'Masscan', 'Nmap', 'Httpx', 'Katana', 'Hakrawler', 'Jsluice', 'Gau', 'Kiterunner', 'ParamSpider', 'Arjun', 'Ffuf', 'EndpointAiClassifier', 'JsRecon', 'GraphqlScan', 'Nuclei', 'SubdomainTakeover', 'VhostSni', 'SecurityChecks', 'Shodan', 'Urlscan', 'Uncover', 'OsintEnrichment', 'Dorks', 'CloudIntel', 'DnsIntel', 'GithubRecon', 'DependencyIntel', 'SourceMap', 'Exposure', 'CloudIam'])
 
 export const PARTIAL_RECON_PHASE_MAP: Record<string, readonly string[]> = {
   SubdomainDiscovery: ['Subdomain Discovery'],
@@ -209,6 +209,7 @@ export const PARTIAL_RECON_PHASE_MAP: Record<string, readonly string[]> = {
   DependencyIntel: ['Dependency Intelligence'],
   SourceMap: ['Source Map Analysis'],
   Exposure: ['Exposed-File Scan'],
+  CloudIam: ['Cloud IAM Analysis'],
 }
 
 // Backward-compatible default (SubdomainDiscovery phases)

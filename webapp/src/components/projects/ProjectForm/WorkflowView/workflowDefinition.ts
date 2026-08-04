@@ -60,6 +60,8 @@ export const WORKFLOW_TOOLS: WorkflowToolDef[] = [
   { id: 'DependencyIntel',    label: 'Dependency Intel',   enabledField: 'dependencyIntelEnabled',     group: 6, badge: 'passive' },
   // Exposed-file / info-disclosure scan ported from eBruno-Sec/MISC (apolaki)
   { id: 'Exposure',           label: 'Exposed Files',      enabledField: 'exposureEnabled',            group: 6, badge: 'active' },
+  // Offline cloud-IAM (IaC) analysis ported from eBruno-Sec/MISC (apolaki)
+  { id: 'CloudIam',           label: 'Cloud IAM',          enabledField: 'cloudIamEnabled',            group: 6, badge: 'passive' },
 
   // Group 7 - CVE & MITRE
   { id: 'CveLookup', label: 'CVE Lookup', enabledField: 'cveLookupEnabled', group: 7 },

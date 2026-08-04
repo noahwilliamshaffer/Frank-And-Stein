@@ -28,6 +28,7 @@ Currently supported tool_ids:
   - DependencyIntel: runs run_dependency_intel() from dependency_intel.py (SCA / vuln libs)
   - SourceMap: runs run_sourcemap_intel() from sourcemap_intel.py (JS source-map recovery)
   - Exposure: runs run_exposure_scan() from exposure_scan.py (exposed-file / info-disclosure)
+  - CloudIam: runs run_cloud_iam() from cloud_iam.py (offline IaC IAM misconfig analysis)
 
 The above intel/analysis modules are ported from eBruno-Sec/MISC (apolaki).
 """
@@ -102,6 +103,7 @@ from recon.partial_recon_modules.passive_intel import (
     run_dependency_intel,
     run_sourcemap_intel,
     run_exposure_scan,
+    run_cloud_iam,
 )
 
 
@@ -189,6 +191,8 @@ def main():
         run_sourcemap_intel(config)
     elif tool_id == "Exposure":
         run_exposure_scan(config)
+    elif tool_id == "CloudIam":
+        run_cloud_iam(config)
     else:
         print(f"[!][Partial Recon] Unknown tool_id: {tool_id}")
         sys.exit(1)

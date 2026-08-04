@@ -120,3 +120,18 @@ def run_exposure_scan(config: dict) -> None:
     settings = _load_settings()
     _run(target, harvest=config.get("harvest", True), save_output=True, settings=settings)
     print("\n[+][Partial Recon] Exposure scan completed successfully")
+
+
+def run_cloud_iam(config: dict) -> None:
+    """Analyze a supplied IaC document for cloud IAM misconfiguration (offline)."""
+    from recon.main_recon_modules.cloud_iam import run_cloud_iam as _run
+    _banner("Cloud IAM Analysis (IaC)", config.get("provider", "aws"))
+    settings = _load_settings()
+    _run(
+        iac_doc=config.get("iac") or config.get("iac_doc"),
+        iac_path=config.get("iac_path"),
+        provider=config.get("provider", "aws"),
+        save_output=True,
+        settings=settings,
+    )
+    print("\n[+][Partial Recon] Cloud IAM analysis completed successfully")

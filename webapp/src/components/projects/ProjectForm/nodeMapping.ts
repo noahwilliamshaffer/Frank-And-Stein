@@ -10,6 +10,7 @@ export const SECTION_INPUT_MAP: Record<string, string[]> = {
   DependencyIntel:    ['BaseURL', 'Domain', 'Technology'],
   SourceMap:          ['BaseURL', 'Domain', 'Endpoint'],
   Exposure:           ['BaseURL', 'Domain'],
+  CloudIam:           ['Domain'],
   Naabu:              ['IP', 'Subdomain'],
   Masscan:            ['IP'],
   Nmap:               ['IP', 'Port'],
