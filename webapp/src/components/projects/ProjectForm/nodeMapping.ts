@@ -6,7 +6,7 @@ export const SECTION_INPUT_MAP: Record<string, string[]> = {
   Dorks:              ['Domain'],
   DnsIntel:           ['Domain'],
   GithubRecon:        ['Domain'],
-  CloudIntel:         ['Domain', 'Subdomain', 'BaseURL'],
+  CloudIntel:         ['Domain', 'Subdomain'],
   DependencyIntel:    ['BaseURL', 'Domain', 'Technology'],
   SourceMap:          ['BaseURL', 'Domain', 'Endpoint'],
   Naabu:              ['IP', 'Subdomain'],
