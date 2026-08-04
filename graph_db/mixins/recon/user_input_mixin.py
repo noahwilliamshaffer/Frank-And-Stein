@@ -641,4 +641,23 @@ class UserInputMixin:
                     "source": "graph" if record["domain"] else "settings",
                 }
 
+            elif tool_id in ("Dorks", "DnsIntel", "GithubRecon", "CloudIntel"):
+                # Passive-intelligence modules (ported from eBruno-Sec/MISC apolaki):
+                # all are Domain-scoped, so expose the project Domain + subdomain count
+                # exactly like the other passive tools (Urlscan/Uncover).
+                result = session.run(
+                    """
+                    OPTIONAL MATCH (d:Domain {user_id: $uid, project_id: $pid})
+                    OPTIONAL MATCH (d)-[:HAS_SUBDOMAIN]->(s:Subdomain)
+                    RETURN d.name AS domain, count(s) AS subdomain_count
+                    """,
+                    uid=user_id, pid=project_id,
+                )
+                record = result.single()
+                return {
+                    "domain": record["domain"] if record["domain"] else None,
+                    "existing_subdomains_count": record["subdomain_count"] or 0,
+                    "source": "graph" if record["domain"] else "settings",
+                }
+
             return {"error": f"Unknown tool_id: {tool_id}"}

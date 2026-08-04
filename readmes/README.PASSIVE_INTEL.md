@@ -70,6 +70,20 @@ config `tool_id` selects the module; `domain` (or `target`) is the target:
 `GithubRecon` also accepts `org`, `extra_terms`, `github_token`, and `max_dorks`;
 `CloudIntel` accepts `probe` (default `true`).
 
+### Via the webapp (Workflow View)
+
+All four appear as nodes in the project **Workflow View** (OSINT group) with an
+enable toggle and an on-demand **Run** (partial-recon) button, exactly like the other
+passive tools. The per-tool enable flags are Prisma `Project` columns
+(`dorksEnabled`, `cloudIntelEnabled`, `dnsIntelEnabled`, `githubReconEnabled`, all
+default `false`) added by migration
+`20260803120000_add_passive_intel_toggles`, mapped to the Python settings
+(`DORKS_ENABLED`, `CLOUD_INTEL_ENABLED`, `DNS_INTEL_ENABLED`, `GITHUB_RECON_ENABLED`)
+in `recon/project_settings.py`.
+
+They are **on-demand** tools: they are launchable from the UI and via the orchestrator
+API, but are not auto-run as part of a full `SCAN_MODULES` pipeline pass.
+
 ## GitHub recon — token & rate limits
 
 `github_recon` requires the **operator's own** read-only GitHub Personal Access Token

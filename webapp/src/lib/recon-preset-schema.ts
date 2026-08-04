@@ -422,6 +422,12 @@ export const reconPresetSchema = z.object({
   securityCheckTimeout: int,
   securityCheckMaxWorkers: int,
 
+  // -- Passive-Intelligence Modules (ported from eBruno-Sec/MISC apolaki) --
+  dorksEnabled: bool,
+  cloudIntelEnabled: bool,
+  dnsIntelEnabled: bool,
+  githubReconEnabled: bool,
+
   // -- OSINT Enrichment --
   osintEnrichmentEnabled: bool,
   shodanEnabled: bool,

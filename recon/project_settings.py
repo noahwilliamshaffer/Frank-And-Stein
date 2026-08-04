@@ -534,6 +534,12 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     'URLSCAN_ENABLED': True,
     'URLSCAN_MAX_RESULTS': 50000,
 
+    # Passive-Intelligence Modules (ported from eBruno-Sec/MISC apolaki) — on-demand recon tools
+    'DORKS_ENABLED': False,
+    'CLOUD_INTEL_ENABLED': False,
+    'DNS_INTEL_ENABLED': False,
+    'GITHUB_RECON_ENABLED': False,
+
     # OSINT & Threat Intelligence Enrichment
     'OSINT_ENRICHMENT_ENABLED': False,
     'CENSYS_ENABLED': False,
@@ -1133,6 +1139,12 @@ def fetch_project_settings(project_id: str, webapp_url: str) -> dict[str, Any]:
     # URLScan.io Passive Enrichment
     settings['URLSCAN_ENABLED'] = project.get('urlscanEnabled', DEFAULT_SETTINGS['URLSCAN_ENABLED'])
     settings['URLSCAN_MAX_RESULTS'] = project.get('urlscanMaxResults', DEFAULT_SETTINGS['URLSCAN_MAX_RESULTS'])
+
+    # Passive-Intelligence Modules (ported from eBruno-Sec/MISC apolaki)
+    settings['DORKS_ENABLED'] = project.get('dorksEnabled', DEFAULT_SETTINGS['DORKS_ENABLED'])
+    settings['CLOUD_INTEL_ENABLED'] = project.get('cloudIntelEnabled', DEFAULT_SETTINGS['CLOUD_INTEL_ENABLED'])
+    settings['DNS_INTEL_ENABLED'] = project.get('dnsIntelEnabled', DEFAULT_SETTINGS['DNS_INTEL_ENABLED'])
+    settings['GITHUB_RECON_ENABLED'] = project.get('githubReconEnabled', DEFAULT_SETTINGS['GITHUB_RECON_ENABLED'])
 
     # OSINT & Threat Intelligence Enrichment
     settings['OSINT_ENRICHMENT_ENABLED'] = project.get('osintEnrichmentEnabled', DEFAULT_SETTINGS['OSINT_ENRICHMENT_ENABLED'])

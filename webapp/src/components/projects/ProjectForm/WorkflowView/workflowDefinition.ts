@@ -20,6 +20,11 @@ export const WORKFLOW_TOOLS: WorkflowToolDef[] = [
   // Group 2 - OSINT
   { id: 'Shodan',           label: 'Shodan',              enabledField: 'shodanEnabled',              group: 2, badge: 'passive' },
   { id: 'OsintEnrichment',  label: 'OSINT Enrichment',    enabledField: 'osintEnrichmentEnabled',     group: 2, badge: 'passive' },
+  // Passive-intelligence modules ported from eBruno-Sec/MISC (apolaki)
+  { id: 'Dorks',            label: 'Dorks',               enabledField: 'dorksEnabled',               group: 2, badge: 'passive' },
+  { id: 'DnsIntel',         label: 'DNS Intel',           enabledField: 'dnsIntelEnabled',            group: 2, badge: 'passive' },
+  { id: 'GithubRecon',      label: 'GitHub Recon',        enabledField: 'githubReconEnabled',         group: 2, badge: 'passive' },
+  { id: 'CloudIntel',       label: 'Cloud Intel',         enabledField: 'cloudIntelEnabled',          group: 2, badge: 'both' },
 
   // Group 3 - Port Scanning
   { id: 'Naabu',   label: 'Naabu',   enabledField: 'naabuEnabled',   group: 3, badge: 'active' },

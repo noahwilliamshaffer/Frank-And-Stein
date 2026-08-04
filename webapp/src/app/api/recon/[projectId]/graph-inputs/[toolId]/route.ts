@@ -860,6 +860,36 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       }
     }
 
+    // Passive-intelligence modules (ported from eBruno-Sec/MISC apolaki) — all Domain-scoped
+    else if (toolId === 'Dorks' || toolId === 'DnsIntel' || toolId === 'GithubRecon' || toolId === 'CloudIntel') {
+      try {
+        const session = getSession()
+        try {
+          const result = await session.run(
+            `OPTIONAL MATCH (d:Domain {user_id: $uid, project_id: $pid})
+             OPTIONAL MATCH (d)-[:HAS_SUBDOMAIN]->(s:Subdomain)
+             RETURN d.name AS domain, count(s) AS subdomainCount`,
+            { uid: project.userId, pid: projectId }
+          )
+          const record = result.records[0]
+          const domain = record?.get('domain') || null
+          const subdomainCount = record?.get('subdomainCount')?.toNumber?.() ?? record?.get('subdomainCount') ?? 0
+
+          if (domain) {
+            return NextResponse.json({
+              domain,
+              existing_subdomains_count: subdomainCount,
+              source: 'graph',
+            })
+          }
+        } finally {
+          await session.close()
+        }
+      } catch (err) {
+        console.warn(`Neo4j query failed for ${toolId} graph-inputs, falling back to settings:`, err)
+      }
+    }
+
     // Fallback: return domain from project settings
     return NextResponse.json({
       domain: project.targetDomain || null,
