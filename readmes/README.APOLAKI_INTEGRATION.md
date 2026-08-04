@@ -9,6 +9,12 @@ the pattern already used for the four passive-intel modules
 > **Status:** proposal / roadmap. Nothing here is implemented yet beyond the four
 > passive-intel modules already merged.
 
+> **⚠️ Hard requirement — UI is part of every feature.** No capability in this plan is
+> considered *done* until it is fully surfaced in the webapp UI. "Backend works / runnable
+> by CLI" is **not** done. Every phase and every module below carries an explicit UI
+> deliverable, and the **UI Definition of Done** in §8.1 is a mandatory checklist that
+> each item must pass before it ships. This is a governing constraint, not a nice-to-have.
+
 ---
 
 ## 1. Governing principles
@@ -29,10 +35,18 @@ These are non-negotiable constraints every phase must honour:
    partial-recon `tool_id` → webapp Workflow-View node + Prisma toggle + migration →
    `project_settings.py` mapping → unit tests. (The template is the four modules already
    merged.)
-5. **Graceful degradation.** Optional sidecars (headless-chrome, ZAP, OOB collaborator,
-   proxy) must degrade to a labelled empty result when unreachable — never break a scan.
-6. **Evidence integrity.** Findings that come from active testing carry reproducible PoC
-   evidence and provenance (apolaki's `proof_schema` / `report_integrity` model).
+5. **Every feature must be surfaced in the webapp UI — no exceptions.** A feature is only
+   "done" when an operator can see, configure, launch, and read the results of it from the
+   webapp. Backend-only or CLI-only delivery is explicitly disallowed. Each capability must
+   pass the **UI Definition of Done** (§8.1). Where a capability doesn't fit the existing
+   Workflow-View node model (e.g. the workbench, roles panel, HITL gate, evidence viewer),
+   a **new dedicated UI surface** is part of that capability's scope — not a follow-up.
+6. **Graceful degradation.** Optional sidecars (headless-chrome, ZAP, OOB collaborator,
+   proxy) must degrade to a labelled empty result when unreachable — never break a scan,
+   and the UI must show a clear "sidecar unavailable" state rather than a silent failure.
+7. **Evidence integrity.** Findings that come from active testing carry reproducible PoC
+   evidence and provenance (apolaki's `proof_schema` / `report_integrity` model), and that
+   evidence must be viewable in the webapp report UI.
 
 ---
 
@@ -165,10 +179,13 @@ pivot, not an incremental slide.
 
 - **Settings & migrations:** one `*_ENABLED` (+ params) per capability in `schema.prisma`
   (with a migration), `recon-preset-schema.ts`, and `project_settings.py`.
-- **Webapp Workflow View:** new groups — an "Advisory / Playbooks" group (Phase 1) and an
-  "Active Testing" group (Phase 2+), plus a dedicated **Workbench** surface (not a graph
-  node). Reuse the `workflowDefinition.ts` + `nodeMapping.ts` + `PARTIAL_RECON_SUPPORTED_TOOLS`
-  pattern.
+- **Webapp UI (mandatory for every feature — see §8.1):** new Workflow-View groups — an
+  "Advisory / Playbooks" group (Phase 1) and an "Active Testing" group (Phase 2+) — plus
+  dedicated surfaces that aren't graph nodes: the **Workbench**, the **Roles/Access-check
+  panel**, the **HITL approval modal**, the **Assessment-mode selector**, the **Playbook
+  viewer**, and the **Evidence/PoC viewer** in the report. Node-shaped tools reuse the
+  `workflowDefinition.ts` + `nodeMapping.ts` + `PARTIAL_RECON_SUPPORTED_TOOLS` pattern; the
+  non-node surfaces are new React views and are in-scope for the capability that needs them.
 - **Graph schema:** new node types (Finding, Evidence, Role, AttackChain, Playbook) and
   builders in `graph_db/mixins`. The passive-intel modules currently save JSON only; this
   is the moment to give the richer modules first-class graph output.
@@ -179,6 +196,53 @@ pivot, not an incremental slide.
   the OOB `collaborator`, mirroring apolaki's `profiles:` approach so idle cost is zero.
 - **Testing:** pure-logic unit tests per module (the passive-intel template), plus
   fixture-based integration tests against `guinea_pigs/` lab targets for active tools.
+
+### 8.1 UI Definition of Done (mandatory checklist per capability)
+
+A capability is **not shippable** until every applicable box is checked. This is the
+generalized version of the wiring already done for the four passive-intel modules.
+
+**For every capability:**
+- [ ] **Discoverable** — appears in the webapp (a Workflow-View node, or a dedicated
+      surface/tab) so an operator can find it without reading code or docs.
+- [ ] **Configurable** — has a `*_Enabled` toggle + any parameters, backed by a Prisma
+      `Project` column (`schema.prisma` + migration), `recon-preset-schema.ts` field, and
+      `project_settings.py` mapping. Defaults off.
+- [ ] **Launchable** — runnable from the UI on demand (partial-recon `tool_id` in
+      `PARTIAL_RECON_SUPPORTED_TOOLS` + `PARTIAL_RECON_PHASE_MAP` + `nodeMapping.ts`, or a
+      surface-specific "Run" action), and included in the full-scan pipeline where relevant.
+- [ ] **Observable** — live status/progress is visible while it runs (reuse the partial-
+      recon run status; new surfaces get their own loading/running/error states).
+- [ ] **Readable results** — output is rendered in the UI (graph nodes, a results panel,
+      and/or the report), not just written to a JSON file. Requires graph builders +
+      report-template entries for anything that should show up there.
+- [ ] **Preset-aware** — label added to `GeneratePresetModal.tsx` and covered by the AI
+      preset generator so presets can turn it on/off.
+- [ ] **Tested** — the webapp invariant tests (`workflowView.test`, `nodeMapping.test`,
+      `partial-recon-types.test`) stay green, and any new surface has a component test.
+- [ ] **Degradation state** — if it depends on a sidecar/token, the UI shows a clear
+      "unavailable / not configured" state instead of failing silently.
+
+### 8.2 Per-capability UI surface map
+
+Every capability in this plan maps to a concrete UI surface. Nothing is backend-only.
+
+| Capability | Primary UI surface | New surface? |
+|---|---|---|
+| Assessment modes (Passive/Active/Full) | Mode selector in the project form + Workflow-View header badge | yes |
+| HITL approval gate | Blocking **approval modal** + a pending-approvals indicator | yes |
+| Phase 1 recon modules (`sourcemap_tool`, `dependency_intel`, `exposure_tool`, `intel_feeds`, `cloud_iam`) | Workflow-View nodes (Advisory/OSINT groups) + toggles + result panels + graph nodes | no (node pattern) |
+| Playbook engine | Dedicated **Playbook viewer** (per-surface what/how/payloads/refs) + report section | yes |
+| Cross-role access check (IDOR/BOLA/BFLA) | **Roles panel** (register role headers, redacted) + access-matrix results view | yes |
+| Manual request workbench | Dedicated **Workbench** surface (Repeater/Intruder/diff) | yes |
+| Browser DAST / proxy / ZAP | Workflow-View nodes + a **sidecar-status** indicator (up/down) | partly |
+| Business-logic testing | Workbench-assisted flow + advisory panel | reuse |
+| Exploit tools (Phase 3, if approved) | Workflow-View nodes under "Active Testing", gated behind the HITL modal | no (node pattern) |
+| Evidence / PoC | **Evidence/PoC viewer** embedded in the report UI | yes |
+| Attack chains | **Attack-graph view** (extend the existing graph UI) | extend |
+
+Each "new surface" is owned by the capability that introduces it and ships with it — it is
+never deferred to a later "UI pass."
 
 ---
 
@@ -203,6 +267,10 @@ pivot, not an incremental slide.
 Steps 1–4 can start immediately and are independent of the heavier foundation work, so
 they're the fastest way to show progress while Phase 0 is designed.
 
+**Every row above includes its full UI surface** per §8.1 / §8.2 — a step is not counted
+complete until its UI Definition of Done passes. Effort estimates already assume the UI
+work is bundled in, not split into a separate "UI later" step.
+
 ---
 
 ## 10. First concrete step
@@ -211,3 +279,8 @@ If you approve **option A/B**, the lowest-risk starting point is items 1–2 abo
 (`sourcemap_tool`, `dependency_intel`, `exposure_tool`, `intel_feeds`) — each is a
 self-contained module that reuses the exact wiring the four passive-intel modules already
 established, so they can land quickly and build momentum before the Phase 0 platform work.
+
+Each of those will ship **UI-complete** (Workflow-View node + toggle + migration +
+preset label + result rendering + green invariant tests) per §8.1 — exactly as the four
+passive-intel modules were finished, not backend-first. That is the standard for every
+item in this plan.
