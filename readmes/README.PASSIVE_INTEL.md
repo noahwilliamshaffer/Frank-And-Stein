@@ -81,8 +81,21 @@ default `false`) added by migration
 (`DORKS_ENABLED`, `CLOUD_INTEL_ENABLED`, `DNS_INTEL_ENABLED`, `GITHUB_RECON_ENABLED`)
 in `recon/project_settings.py`.
 
-They are **on-demand** tools: they are launchable from the UI and via the orchestrator
-API, but are not auto-run as part of a full `SCAN_MODULES` pipeline pass.
+### In the full pipeline
+
+When their `*_ENABLED` flags are on, the four modules also run automatically during a
+full domain scan, in **GROUP 3c — Passive Intelligence** of `run_domain_recon()`
+(`recon/main.py`), right after the GROUP 3b OSINT enrichment. They execute in parallel,
+each writes its own JSON report, and a summary is merged into the recon result. Like
+GROUP 3b, they are gated by their own flags rather than by `SCAN_MODULES`, and all flags
+default to `false`, so existing scans are unaffected until you opt in.
+
+Because they are **domain-scoped**, they run only in the domain-recon path — they are
+not part of the bare-IP recon path (`run_ip_recon()`), which has no registrable domain
+to work from. They remain launchable on demand from the UI and the orchestrator API.
+
+No graph builders model these tools' output yet, so they are not queued for Neo4j graph
+updates (their findings live in the JSON reports and the merged recon result).
 
 ## GitHub recon — token & rate limits
 

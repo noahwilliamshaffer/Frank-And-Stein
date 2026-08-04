@@ -666,9 +666,10 @@ Partial Recon lets you run any single tool from the pipeline independently, with
 
 Four additional passive / read-only recon modules extend the pipeline with intelligence
 capabilities imported from the `eBruno-Sec/MISC` **apolaki** agent. They are runnable
-standalone (each has a CLI) and via Partial Recon (`tool_id`s `Dorks`, `CloudIntel`,
-`DnsIntel`, `GithubRecon`). See **[README.PASSIVE_INTEL.md](README.PASSIVE_INTEL.md)** for
-full details. In short:
+standalone (each has a CLI), via Partial Recon (`tool_id`s `Dorks`, `CloudIntel`,
+`DnsIntel`, `GithubRecon`), and — when their default-off `*_ENABLED` flags are set — in
+the full domain scan (GROUP 3c of `run_domain_recon`). See
+**[README.PASSIVE_INTEL.md](README.PASSIVE_INTEL.md)** for full details. In short:
 
 - **`dorks`** — offline generation of scoped search-operator (Google-dork) queries.
 - **`cloud_intel`** — AWS/Azure/GCP/Cloudflare/Fastly + object-storage fingerprinting.

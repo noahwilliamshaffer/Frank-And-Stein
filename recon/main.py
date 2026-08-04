@@ -1323,6 +1323,52 @@ def run_domain_recon(target: str, anonymous: bool = False, bruteforce: bool = Fa
                 _graph_update_bg(graph_method, combined_result, USER_ID, PROJECT_ID)
 
     # =====================================================================
+    # GROUP 3c — Passive Intelligence (ported from eBruno-Sec/MISC apolaki)
+    # Domain-scoped passive recon: search-operator dorks, cloud/storage
+    # fingerprinting, passive DNS intel, and GitHub code-search secret dorking.
+    # Opt-in (default-off *_ENABLED flags) so existing scans are unaffected.
+    # Each module writes its own JSON under main_recon_modules/output; a summary
+    # is merged into the recon result. No graph builders exist for these yet, so
+    # they are not queued for graph updates.
+    # =====================================================================
+    _passive_intel_tools = {
+        'dorks': ('DORKS_ENABLED', 'recon.main_recon_modules.dorks', 'run_dork_generation'),
+        'dns_intel': ('DNS_INTEL_ENABLED', 'recon.main_recon_modules.dns_intel', 'run_dns_intel'),
+        'github_recon': ('GITHUB_RECON_ENABLED', 'recon.main_recon_modules.github_recon', 'run_github_recon'),
+        'cloud_intel': ('CLOUD_INTEL_ENABLED', 'recon.main_recon_modules.cloud_intel', 'run_cloud_intel'),
+    }
+    enabled_passive = {
+        name: cfg for name, cfg in _passive_intel_tools.items()
+        if _settings.get(cfg[0], False)
+    }
+
+    if enabled_passive:
+        print(f"\n[*][Pipeline] GROUP 3c: Passive Intelligence ({', '.join(enabled_passive.keys())}) — parallel")
+        print("-" * 40)
+
+        import importlib
+        passive_workers = min(len(enabled_passive), 4)
+        with ThreadPoolExecutor(max_workers=passive_workers, thread_name_prefix="passive-intel") as pi_exec:
+            pi_futures = {}
+            for name, (_, module_path, func_name) in enabled_passive.items():
+                mod = importlib.import_module(module_path)
+                fn = getattr(mod, func_name)
+                # every run_* here takes (domain/target, ..., settings=...) and saves its own JSON
+                pi_futures[name] = pi_exec.submit(fn, root_domain, settings=_settings)
+
+            for name, future in pi_futures.items():
+                try:
+                    data = future.result()
+                    if data:
+                        combined_result[name] = data
+                        combined_result["metadata"]["modules_executed"].append(name)
+                        print(f"[+][{name}] Passive intel merged")
+                except Exception as e:
+                    print(f"[!][{name}] Passive intel failed: {e}")
+
+        save_recon_file(combined_result, output_file)
+
+    # =====================================================================
     # GROUP 4 — HTTP Probe (sequential, internally parallel via httpx threads)
     # Depends on: port scan data (open ports) + hostnames
     # =====================================================================
