@@ -766,6 +766,7 @@ model Project {
   githubReconEnabled                    Boolean  @default(false) @map("github_recon_enabled")
   dependencyIntelEnabled                Boolean  @default(false) @map("dependency_intel_enabled")
   sourceMapEnabled                      Boolean  @default(false) @map("source_map_enabled")
+  exposureEnabled                       Boolean  @default(false) @map("exposure_enabled")
 
   // Subdomain Discovery Master Switch
   subdomainDiscoveryEnabled             Boolean  @default(true)  @map("subdomain_discovery_enabled")

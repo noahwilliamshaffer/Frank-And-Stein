@@ -48,6 +48,7 @@ function buildSummary(params: Record<string, unknown>) {
     githubReconEnabled: 'GitHub Recon',
     dependencyIntelEnabled: 'Dependency Intel',
     sourceMapEnabled: 'Source Maps',
+    exposureEnabled: 'Exposed Files',
     osintEnrichmentEnabled: 'OSINT Enrichment',
     shodanEnabled: 'Shodan',
     urlscanEnabled: 'URLScan',

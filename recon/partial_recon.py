@@ -27,8 +27,9 @@ Currently supported tool_ids:
   - GithubRecon: runs run_github_recon() from github_recon.py (GitHub code-search secrets)
   - DependencyIntel: runs run_dependency_intel() from dependency_intel.py (SCA / vuln libs)
   - SourceMap: runs run_sourcemap_intel() from sourcemap_intel.py (JS source-map recovery)
+  - Exposure: runs run_exposure_scan() from exposure_scan.py (exposed-file / info-disclosure)
 
-The last six are passive-intelligence modules ported from eBruno-Sec/MISC (apolaki).
+The above intel/analysis modules are ported from eBruno-Sec/MISC (apolaki).
 """
 
 import os
@@ -100,6 +101,7 @@ from recon.partial_recon_modules.passive_intel import (
     run_github_recon,
     run_dependency_intel,
     run_sourcemap_intel,
+    run_exposure_scan,
 )
 
 
@@ -185,6 +187,8 @@ def main():
         run_dependency_intel(config)
     elif tool_id == "SourceMap":
         run_sourcemap_intel(config)
+    elif tool_id == "Exposure":
+        run_exposure_scan(config)
     else:
         print(f"[!][Partial Recon] Unknown tool_id: {tool_id}")
         sys.exit(1)

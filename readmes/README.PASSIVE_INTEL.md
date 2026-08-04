@@ -20,6 +20,7 @@ secret samples it surfaces. Use them only against authorized scope.
 | `github_recon.py` | `GithubRecon` | github.com code search | Broad leaked-secret discovery across all public GitHub (distinct from `github_secret_hunt`, which deep-scans one known org) |
 | `dependency_intel.py` | `DependencyIntel` | read-only GET of served JS | SCA: fingerprint served JS libraries by exact version → map to known CVEs (guardrailed: no version ⇒ no CVE; capped at MEDIUM until reachability proven) |
 | `sourcemap_intel.py` | `SourceMap` | read-only GET of served JS + `.map` | Recover original pre-minification source from `*.js.map` (`sourcesContent`): hidden routes, internal endpoints, feature flags, secret leads |
+| `exposure_scan.py` | `Exposure` | read-only GETs of curated paths (active) | Content-validated exposed-file detection (.git/.env/.aws/backups/phpinfo), `.git` source-recovery escalation, browsable-directory harvest, poison-null-byte extension bypass |
 
 > `DependencyIntel` and `SourceMap` are Phase 1 items #1–2 from
 > [README.APOLAKI_INTEGRATION.md](README.APOLAKI_INTEGRATION.md). Their runners

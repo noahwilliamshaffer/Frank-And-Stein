@@ -1371,6 +1371,25 @@ def run_domain_recon(target: str, anonymous: bool = False, bruteforce: bool = Fa
         save_recon_file(combined_result, output_file)
 
     # =====================================================================
+    # GROUP 3d — Exposed-File / Info-Disclosure Scan (active, ported from apolaki)
+    # Content-validated probing for .git/.env/.aws/backups etc. Opt-in
+    # (EXPOSURE_ENABLED default off). Self-discovers the base URL from the root
+    # domain; read-only GETs, scope-limited, content-validated (no exploitation).
+    # =====================================================================
+    if _settings.get('EXPOSURE_ENABLED', False):
+        print(f"\n[*][Pipeline] GROUP 3d: Exposed-File / Info-Disclosure Scan")
+        print("-" * 40)
+        try:
+            from recon.main_recon_modules.exposure_scan import run_exposure_scan
+            exposure_data = run_exposure_scan(root_domain, harvest=True, save_output=False, settings=_settings)
+            if exposure_data:
+                combined_result["exposure_scan"] = exposure_data
+                combined_result["metadata"]["modules_executed"].append("exposure_scan")
+                save_recon_file(combined_result, output_file)
+        except Exception as e:
+            print(f"[!][Exposure] Scan failed: {e}")
+
+    # =====================================================================
     # GROUP 4 — HTTP Probe (sequential, internally parallel via httpx threads)
     # Depends on: port scan data (open ports) + hostnames
     # =====================================================================

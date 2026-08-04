@@ -429,6 +429,7 @@ export const reconPresetSchema = z.object({
   githubReconEnabled: bool,
   dependencyIntelEnabled: bool,
   sourceMapEnabled: bool,
+  exposureEnabled: bool,
 
   // -- OSINT Enrichment --
   osintEnrichmentEnabled: bool,

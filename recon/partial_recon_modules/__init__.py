@@ -29,4 +29,5 @@ from .passive_intel import (
     run_github_recon,
     run_dependency_intel,
     run_sourcemap_intel,
+    run_exposure_scan,
 )

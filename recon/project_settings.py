@@ -541,6 +541,7 @@ DEFAULT_SETTINGS: dict[str, Any] = {
     'GITHUB_RECON_ENABLED': False,
     'DEPENDENCY_INTEL_ENABLED': False,
     'SOURCEMAP_ENABLED': False,
+    'EXPOSURE_ENABLED': False,
 
     # OSINT & Threat Intelligence Enrichment
     'OSINT_ENRICHMENT_ENABLED': False,
@@ -1149,6 +1150,7 @@ def fetch_project_settings(project_id: str, webapp_url: str) -> dict[str, Any]:
     settings['GITHUB_RECON_ENABLED'] = project.get('githubReconEnabled', DEFAULT_SETTINGS['GITHUB_RECON_ENABLED'])
     settings['DEPENDENCY_INTEL_ENABLED'] = project.get('dependencyIntelEnabled', DEFAULT_SETTINGS['DEPENDENCY_INTEL_ENABLED'])
     settings['SOURCEMAP_ENABLED'] = project.get('sourceMapEnabled', DEFAULT_SETTINGS['SOURCEMAP_ENABLED'])
+    settings['EXPOSURE_ENABLED'] = project.get('exposureEnabled', DEFAULT_SETTINGS['EXPOSURE_ENABLED'])
 
     # OSINT & Threat Intelligence Enrichment
     settings['OSINT_ENRICHMENT_ENABLED'] = project.get('osintEnrichmentEnabled', DEFAULT_SETTINGS['OSINT_ENRICHMENT_ENABLED'])

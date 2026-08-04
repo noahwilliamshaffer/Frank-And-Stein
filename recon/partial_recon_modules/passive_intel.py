@@ -110,3 +110,13 @@ def run_sourcemap_intel(config: dict) -> None:
     settings = _load_settings()
     _run(target, js_urls=config.get("js_urls"), save_output=True, settings=settings)
     print("\n[+][Partial Recon] Source-map intel completed successfully")
+
+
+def run_exposure_scan(config: dict) -> None:
+    """Probe the target for exposed high-value files and browsable directories (active)."""
+    from recon.main_recon_modules.exposure_scan import run_exposure_scan as _run
+    target = _target(config)
+    _banner("Exposed-File / Info-Disclosure Scan", target)
+    settings = _load_settings()
+    _run(target, harvest=config.get("harvest", True), save_output=True, settings=settings)
+    print("\n[+][Partial Recon] Exposure scan completed successfully")

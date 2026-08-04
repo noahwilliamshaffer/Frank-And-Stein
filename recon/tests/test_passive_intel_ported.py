@@ -20,7 +20,7 @@ if str(PROJECT_ROOT) not in sys.path:
 import json
 
 from recon.main_recon_modules import dorks, cloud_intel, dns_intel, github_recon
-from recon.main_recon_modules import dependency_intel, sourcemap_intel
+from recon.main_recon_modules import dependency_intel, sourcemap_intel, exposure_scan
 
 
 # ── dorks ────────────────────────────────────────────────────────
@@ -219,3 +219,46 @@ def test_sourcemap_analyze_filters_vendor_and_mines_source():
     assert all("node_modules" not in s for s in a["sources"])     # vendor dropped
     assert any("/api/v1/users" in e for e in a["endpoints"])
     assert a["feature_flags"]
+
+
+# ── exposure_scan ────────────────────────────────────────────────
+def _check(path):
+    return next(c for c in exposure_scan.EXPOSURE_CHECKS if c["path"] == path)
+
+
+def test_exposure_env_requires_content_signature():
+    env = _check(".env")
+    f = exposure_scan.classify(env, 200, "APP_KEY=base64:abcd\nDB_PASSWORD=hunter2\n")
+    assert f and f["severity"] == "critical" and f["family"] == "config_exposure"
+    # a catch-all SPA 200 with no signature is NOT a finding
+    assert exposure_scan.classify(env, 200, "<html><body>home</body></html>") is None
+    # a 404 is never a finding
+    assert exposure_scan.classify(env, 404, "APP_KEY=x") is None
+
+
+def test_exposure_baseline_guard_defeats_catchall_200():
+    env = _check(".env")
+    # identical to the not-found baseline => suppressed even with a signature match
+    assert exposure_scan.classify(env, 200, "SECRET=1", baseline_body="SECRET=1") is None
+
+
+def test_exposure_git_config_and_reconstruct():
+    git = _check(".git/config")
+    assert exposure_scan.classify(git, 200, "[core]\n\trepositoryformatversion = 0")["family"] == "git_exposure"
+    gr = exposure_scan.git_reconstruct_finding([".git/HEAD", ".git/config"])
+    assert gr["family"] == "git_exposure" and "source" in gr["title"].lower()
+
+
+def test_exposure_directory_listing_and_harvest():
+    html = ('<a href="secret.bak">x</a><a href="notes.md">y</a>'
+            '<a href="data.txt">z</a><a href="../up">no</a>')
+    assert exposure_scan.looks_like_listing(html)
+    listed = exposure_scan.parse_listing(html)
+    assert "secret.bak" in listed and "../up" not in listed
+    assert exposure_scan.is_harvestable("secret.bak")
+    assert not exposure_scan.is_harvestable("index.html")
+
+
+def test_exposure_nullbyte_variants():
+    nv = exposure_scan.nullbyte_variants("files/keystore.kdbx")
+    assert any("%2500.md" in v for v in nv) and any("%00.txt" in v for v in nv)
