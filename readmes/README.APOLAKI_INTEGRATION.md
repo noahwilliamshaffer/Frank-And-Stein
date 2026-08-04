@@ -252,7 +252,7 @@ never deferred to a later "UI pass."
 |---|---|---|---|---|---|
 | 1 | `sourcemap_tool`, `dependency_intel` | C | S/M | low | ✅ **DONE** — shipped UI-complete (nodes `SourceMap` / `DependencyIntel`, toggles, migration, full-pipeline GROUP 3c, tests) |
 | 2 | `exposure_tool`, `intel_feeds` | C | M | low | `exposure_tool` ✅ **DONE** (node `Exposure`, GROUP 3d, Docker-gated); `intel_feeds` regrouped with the playbook engine (item 3) |
-| 3 | Playbook engine (advisory) | C | L | low | Phase 0 report hooks |
+| 3 | Playbook engine (advisory) | C | L | low | **NEXT** — `guidance.py` engine is portable (pure rule-based); needs a recon-shape adapter + playbook viewer. `fingerprint` shipped as a bonus clean node (`Fingerprint`, GROUP 3c). |
 | 4 | `cloud_iam` | C | L | low | ✅ **DONE** — engine + CLI + partial-recon (`CloudIam`) + node, Docker-gated. Remaining: IaC-document upload input in the modal (new surface) |
 | 5 | Phase 0 foundations (HITL, scope wrapper, evidence, graph, vault, collaborator) | — | L | med | — |
 | 6 | Cross-role access check (authz-matrix) | B | L | med | 5 |
