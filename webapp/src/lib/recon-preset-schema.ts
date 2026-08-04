@@ -427,6 +427,8 @@ export const reconPresetSchema = z.object({
   cloudIntelEnabled: bool,
   dnsIntelEnabled: bool,
   githubReconEnabled: bool,
+  dependencyIntelEnabled: bool,
+  sourceMapEnabled: bool,
 
   // -- OSINT Enrichment --
   osintEnrichmentEnabled: bool,

@@ -1336,6 +1336,8 @@ def run_domain_recon(target: str, anonymous: bool = False, bruteforce: bool = Fa
         'dns_intel': ('DNS_INTEL_ENABLED', 'recon.main_recon_modules.dns_intel', 'run_dns_intel'),
         'github_recon': ('GITHUB_RECON_ENABLED', 'recon.main_recon_modules.github_recon', 'run_github_recon'),
         'cloud_intel': ('CLOUD_INTEL_ENABLED', 'recon.main_recon_modules.cloud_intel', 'run_cloud_intel'),
+        'dependency_intel': ('DEPENDENCY_INTEL_ENABLED', 'recon.main_recon_modules.dependency_intel', 'run_dependency_intel'),
+        'sourcemap_intel': ('SOURCEMAP_ENABLED', 'recon.main_recon_modules.sourcemap_intel', 'run_sourcemap_intel'),
     }
     enabled_passive = {
         name: cfg for name, cfg in _passive_intel_tools.items()

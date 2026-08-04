@@ -250,7 +250,7 @@ never deferred to a later "UI pass."
 
 | Order | Deliverable | Category | Effort | Risk | Blocks on |
 |---|---|---|---|---|---|
-| 1 | `sourcemap_tool`, `dependency_intel` | C | S/M | low | — |
+| 1 | `sourcemap_tool`, `dependency_intel` | C | S/M | low | ✅ **DONE** — shipped UI-complete (nodes `SourceMap` / `DependencyIntel`, toggles, migration, full-pipeline GROUP 3c, tests) |
 | 2 | `exposure_tool`, `intel_feeds` | C | M | low | — |
 | 3 | Playbook engine (advisory) | C | L | low | Phase 0 report hooks |
 | 4 | `cloud_iam` | C | L | low | — |

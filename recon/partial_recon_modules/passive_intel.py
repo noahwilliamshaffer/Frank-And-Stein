@@ -90,3 +90,23 @@ def run_github_recon(config: dict) -> None:
         settings=settings,
     )
     print("\n[+][Partial Recon] GitHub recon completed successfully")
+
+
+def run_dependency_intel(config: dict) -> None:
+    """Fingerprint served JS libraries for the target and map versions to known CVEs."""
+    from recon.main_recon_modules.dependency_intel import run_dependency_intel as _run
+    target = _target(config)
+    _banner("Dependency (SCA) Intelligence", target)
+    settings = _load_settings()
+    _run(target, js_urls=config.get("js_urls"), save_output=True, settings=settings)
+    print("\n[+][Partial Recon] Dependency intel completed successfully")
+
+
+def run_sourcemap_intel(config: dict) -> None:
+    """Discover and analyse source maps for the target's served JS bundles."""
+    from recon.main_recon_modules.sourcemap_intel import run_sourcemap_intel as _run
+    target = _target(config)
+    _banner("Source-Map Discovery + Analysis", target)
+    settings = _load_settings()
+    _run(target, js_urls=config.get("js_urls"), save_output=True, settings=settings)
+    print("\n[+][Partial Recon] Source-map intel completed successfully")

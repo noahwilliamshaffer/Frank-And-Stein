@@ -7,6 +7,8 @@ export const SECTION_INPUT_MAP: Record<string, string[]> = {
   DnsIntel:           ['Domain'],
   GithubRecon:        ['Domain'],
   CloudIntel:         ['Domain', 'Subdomain', 'BaseURL'],
+  DependencyIntel:    ['BaseURL', 'Domain', 'Technology'],
+  SourceMap:          ['BaseURL', 'Domain', 'Endpoint'],
   Naabu:              ['IP', 'Subdomain'],
   Masscan:            ['IP'],
   Nmap:               ['IP', 'Port'],

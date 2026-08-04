@@ -18,6 +18,13 @@ secret samples it surfaces. Use them only against authorized scope.
 | `cloud_intel.py` | `CloudIntel` | 1 read-only HTTP + CNAME | Cloud provider + public object-storage fingerprinting (base had only CDN ranges / takeover) |
 | `dns_intel.py` | `DnsIntel` | DoH only | SaaS-vendor fingerprints, CAA/MX/NS, SPF/DMARC policy, ASN/BGP range (base only flagged *missing* SPF/DMARC) |
 | `github_recon.py` | `GithubRecon` | github.com code search | Broad leaked-secret discovery across all public GitHub (distinct from `github_secret_hunt`, which deep-scans one known org) |
+| `dependency_intel.py` | `DependencyIntel` | read-only GET of served JS | SCA: fingerprint served JS libraries by exact version → map to known CVEs (guardrailed: no version ⇒ no CVE; capped at MEDIUM until reachability proven) |
+| `sourcemap_intel.py` | `SourceMap` | read-only GET of served JS + `.map` | Recover original pre-minification source from `*.js.map` (`sourcesContent`): hidden routes, internal endpoints, feature flags, secret leads |
+
+> `DependencyIntel` and `SourceMap` are Phase 1 items #1–2 from
+> [README.APOLAKI_INTEGRATION.md](README.APOLAKI_INTEGRATION.md). Their runners
+> self-discover the target's served JS bundles when no explicit `js_urls` are given, so
+> they work from just a domain.
 
 ## Provenance / attribution
 

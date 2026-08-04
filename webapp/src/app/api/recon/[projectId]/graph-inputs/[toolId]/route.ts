@@ -861,7 +861,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     }
 
     // Passive-intelligence modules (ported from eBruno-Sec/MISC apolaki) — all Domain-scoped
-    else if (toolId === 'Dorks' || toolId === 'DnsIntel' || toolId === 'GithubRecon' || toolId === 'CloudIntel') {
+    else if (toolId === 'Dorks' || toolId === 'DnsIntel' || toolId === 'GithubRecon' || toolId === 'CloudIntel' || toolId === 'DependencyIntel' || toolId === 'SourceMap') {
       try {
         const session = getSession()
         try {

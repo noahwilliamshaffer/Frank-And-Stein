@@ -25,8 +25,10 @@ Currently supported tool_ids:
   - CloudIntel: runs run_cloud_intel() from cloud_intel.py (cloud provider/storage fp)
   - DnsIntel: runs run_dns_intel() from dns_intel.py (passive DNS: SPF/DMARC/vendors/ASN)
   - GithubRecon: runs run_github_recon() from github_recon.py (GitHub code-search secrets)
+  - DependencyIntel: runs run_dependency_intel() from dependency_intel.py (SCA / vuln libs)
+  - SourceMap: runs run_sourcemap_intel() from sourcemap_intel.py (JS source-map recovery)
 
-The last four are passive-intelligence modules ported from eBruno-Sec/MISC (apolaki).
+The last six are passive-intelligence modules ported from eBruno-Sec/MISC (apolaki).
 """
 
 import os
@@ -96,6 +98,8 @@ from recon.partial_recon_modules.passive_intel import (
     run_cloud_intel,
     run_dns_intel,
     run_github_recon,
+    run_dependency_intel,
+    run_sourcemap_intel,
 )
 
 
@@ -177,6 +181,10 @@ def main():
         run_dns_intel(config)
     elif tool_id == "GithubRecon":
         run_github_recon(config)
+    elif tool_id == "DependencyIntel":
+        run_dependency_intel(config)
+    elif tool_id == "SourceMap":
+        run_sourcemap_intel(config)
     else:
         print(f"[!][Partial Recon] Unknown tool_id: {tool_id}")
         sys.exit(1)

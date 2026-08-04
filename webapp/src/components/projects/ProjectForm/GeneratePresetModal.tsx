@@ -46,6 +46,8 @@ function buildSummary(params: Record<string, unknown>) {
     cloudIntelEnabled: 'Cloud Intel',
     dnsIntelEnabled: 'DNS Intel',
     githubReconEnabled: 'GitHub Recon',
+    dependencyIntelEnabled: 'Dependency Intel',
+    sourceMapEnabled: 'Source Maps',
     osintEnrichmentEnabled: 'OSINT Enrichment',
     shodanEnabled: 'Shodan',
     urlscanEnabled: 'URLScan',

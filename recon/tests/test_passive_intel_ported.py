@@ -17,7 +17,10 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+import json
+
 from recon.main_recon_modules import dorks, cloud_intel, dns_intel, github_recon
+from recon.main_recon_modules import dependency_intel, sourcemap_intel
 
 
 # ── dorks ────────────────────────────────────────────────────────
@@ -150,3 +153,69 @@ def test_github_classify_secret_vs_lead_vs_none():
 
     plain = {"repo": "a/b", "path": "README.md", "url": "", "fragments": ["we use example.com"]}
     assert github_recon.classify_hit(plain, "example.com", '"example.com" password') is None
+
+
+# ── dependency_intel (SCA) ───────────────────────────────────────
+def test_dep_fingerprint_url_cdn_and_filename():
+    c = dependency_intel.fingerprint_url("https://cdn/ajax/libs/jquery/3.3.1/jquery.min.js")
+    assert c and c[0]["name"] == "jquery" and c[0]["version"] == "3.3.1"
+    assert c[0]["confidence"] == dependency_intel.HIGH
+    # odd separators like PortSwigger's angular_1-7-7.js
+    a = dependency_intel.fingerprint_url("https://x/angular_1-7-7.js")
+    assert a and a[0]["name"] == "angular" and a[0]["version"] == "1.7.7"
+
+
+def test_dep_content_banner_is_confirmed():
+    c = dependency_intel.fingerprint_js_content("/*! jQuery JavaScript Library v3.3.1 */", location="u")
+    assert c and c[0]["confidence"] == dependency_intel.CONFIRMED and c[0]["version"] == "3.3.1"
+
+
+def test_dep_cve_guardrail_needs_exact_version():
+    # exact + cve-eligible -> vuln
+    comp = dependency_intel.make_component("jquery", "3.3.1", "cdn-path", dependency_intel.HIGH)
+    vulns = dependency_intel.assess_component(comp)
+    assert any("CVE-2019-11358" in v["ids"] for v in vulns)
+    # no version, LOW confidence -> NEVER cve-eligible (Yggdrasil guardrail)
+    bare = dependency_intel.make_component("jquery", "", "guess", dependency_intel.LOW)
+    assert dependency_intel.assess_component(bare) == []
+
+
+def test_dep_finding_capped_at_medium():
+    comp = dependency_intel.make_component("lodash", "4.17.10", "cdn-path", dependency_intel.HIGH)
+    vulns = dependency_intel.assess_component(comp)          # lodash rule is "high"
+    f = dependency_intel.vulnerable_component_finding(comp, vulns)
+    assert f["severity"] == "medium"   # presence != reachability, so capped
+    assert "sca" in f["tags"] and f["confidence"] == dependency_intel.CONFIRMED
+
+
+def test_dep_gadget_library_detected():
+    g = dependency_intel.gadget_findings("https://x/jquery.deparam.min.js")
+    assert g and "prototype-pollution" in g[0]["tags"]
+
+
+# ── sourcemap_intel ──────────────────────────────────────────────
+def test_sourcemap_candidate_urls_prefers_explicit_comment():
+    urls = sourcemap_intel.candidate_map_urls("https://x/app.min.js",
+                                              "//# sourceMappingURL=app.min.js.map")
+    assert urls[0] == "https://x/app.min.js.map"
+    # always falls back to <bundle>.map
+    assert "https://x/app.min.js.map" in sourcemap_intel.candidate_map_urls("https://x/app.min.js")
+
+
+def test_sourcemap_parse_rejects_non_maps():
+    assert sourcemap_intel.parse("not json")["sources"] == []
+    assert sourcemap_intel.parse('{"foo": 1}')["sources"] == []   # no version/mappings
+
+
+def test_sourcemap_analyze_filters_vendor_and_mines_source():
+    smap = {
+        "version": 3, "mappings": "AAAA",
+        "sources": ["webpack:///src/app.js", "node_modules/react/index.js"],
+        "sourcesContent": ['const api = "/api/v1/users"; const feature_flags = {};', "vendor"],
+    }
+    parsed = sourcemap_intel.parse(json.dumps(smap))
+    a = sourcemap_intel.analyze(parsed)
+    assert "webpack:///src/app.js" in a["sources"]
+    assert all("node_modules" not in s for s in a["sources"])     # vendor dropped
+    assert any("/api/v1/users" in e for e in a["endpoints"])
+    assert a["feature_flags"]

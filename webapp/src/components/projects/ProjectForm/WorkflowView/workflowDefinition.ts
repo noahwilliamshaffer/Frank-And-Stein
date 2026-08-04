@@ -48,12 +48,16 @@ export const WORKFLOW_TOOLS: WorkflowToolDef[] = [
 
   // Group 5.5 - JS Recon
   { id: 'JsRecon', label: 'JS Recon', enabledField: 'jsReconEnabled', group: 5.5, badge: 'both' },
+  // Source-map recovery ported from eBruno-Sec/MISC (apolaki)
+  { id: 'SourceMap', label: 'Source Maps', enabledField: 'sourceMapEnabled', group: 5.5, badge: 'passive' },
 
   // Group 6 - Vulnerability Scanning
   { id: 'Nuclei',             label: 'Nuclei',             enabledField: 'nucleiEnabled',               group: 6, badge: 'active' },
   { id: 'GraphqlScan',        label: 'GraphQL Scan',       enabledField: 'graphqlSecurityEnabled',     group: 6, badge: 'active' },
   { id: 'SubdomainTakeover',  label: 'Subdomain Takeover', enabledField: 'subdomainTakeoverEnabled',   group: 6, badge: 'active' },
   { id: 'VhostSni',           label: 'VHost & SNI',        enabledField: 'vhostSniEnabled',             group: 6, badge: 'active' },
+  // SCA / dependency intelligence ported from eBruno-Sec/MISC (apolaki)
+  { id: 'DependencyIntel',    label: 'Dependency Intel',   enabledField: 'dependencyIntelEnabled',     group: 6, badge: 'passive' },
 
   // Group 7 - CVE & MITRE
   { id: 'CveLookup', label: 'CVE Lookup', enabledField: 'cveLookupEnabled', group: 7 },

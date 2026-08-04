@@ -641,7 +641,7 @@ class UserInputMixin:
                     "source": "graph" if record["domain"] else "settings",
                 }
 
-            elif tool_id in ("Dorks", "DnsIntel", "GithubRecon", "CloudIntel"):
+            elif tool_id in ("Dorks", "DnsIntel", "GithubRecon", "CloudIntel", "DependencyIntel", "SourceMap"):
                 # Passive-intelligence modules (ported from eBruno-Sec/MISC apolaki):
                 # all are Domain-scoped, so expose the project Domain + subdomain count
                 # exactly like the other passive tools (Urlscan/Uncover).

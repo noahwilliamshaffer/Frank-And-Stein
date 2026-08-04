@@ -764,6 +764,8 @@ model Project {
   cloudIntelEnabled                     Boolean  @default(false) @map("cloud_intel_enabled")
   dnsIntelEnabled                       Boolean  @default(false) @map("dns_intel_enabled")
   githubReconEnabled                    Boolean  @default(false) @map("github_recon_enabled")
+  dependencyIntelEnabled                Boolean  @default(false) @map("dependency_intel_enabled")
+  sourceMapEnabled                      Boolean  @default(false) @map("source_map_enabled")
 
   // Subdomain Discovery Master Switch
   subdomainDiscoveryEnabled             Boolean  @default(true)  @map("subdomain_discovery_enabled")
