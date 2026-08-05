@@ -1,0 +1,233 @@
+services:
+  agent:
+    build: ./agent
+    environment:
+      - AI_PROVIDER=${AI_PROVIDER:-openrouter}
+      # Generic AI config (preferred). Provider-specific vars below still win if set.
+      - AI_API_KEY=${AI_API_KEY:-}
+      - AI_MODEL=${AI_MODEL:-}
+      - AI_BASE_URL=${AI_BASE_URL:-}
+      # Provider-specific (optional; take precedence over the generic AI_* above).
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - OPENROUTER_MODEL=${OPENROUTER_MODEL:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - ANTHROPIC_MODEL=${ANTHROPIC_MODEL:-}
+      # 0 = HITL intrusive gate waits forever; >0 = auto-deny after N seconds
+      - BBH_APPROVAL_TIMEOUT=${BBH_APPROVAL_TIMEOUT:-0}
+      # Native OOB collaborator for blind SSRF/XXE confirmation. Empty = OOB stays
+      # advisory. Set to the agent's externally-reachable base URL so targets can
+      # call back, e.g. https://oob.you.example . Optional wildcard-DNS domain in
+      # BBH_OOB_DOMAIN enables DNS-triggerable subdomain probes.
+      - BBH_OOB_BASE=${BBH_OOB_BASE:-}
+      - BBH_OOB_DOMAIN=${BBH_OOB_DOMAIN:-}
+      # GitHub recon: YOUR OWN read-only PAT (no scopes needed), only to lift the
+      # code-search rate limit. Empty = run_github_recon skips cleanly.
+      - BBH_GITHUB_TOKEN=${BBH_GITHUB_TOKEN:-}
+      # LINODE_TOKEN: a READ-ONLY Linode (Akamai Connected Cloud) API token enables the live cloud
+      # posture review at GET /cloud/posture/linode. Put it in a gitignored .env, never commit it.
+      # Empty = the endpoint reports blocked cleanly.
+      - LINODE_TOKEN=${LINODE_TOKEN:-}
+      # OWASP ZAP DAST. The zap service is OPT-IN (profile "dast", ~1GB idle) — start it with
+      # `docker compose --profile dast up -d zap` and the agent auto-detects it here. ZAP only
+      # actually RUNS when the user also ticks "Enable ZAP" in the scan setup; if the profile
+      # isn't up, an enabled-ZAP scan degrades gracefully (or blocks if require_zap).
+      - ZAP_ADDR=${ZAP_ADDR:-http://zap:8090}
+      - ZAP_API_KEY=${ZAP_API_KEY:-bbh-zap}
+      # OAST for blind/OOB vulns (SSRF/XXE/RCE). Empty = off. e.g. BOAST or Interactsh
+      - ZAP_OAST_SERVICE=${ZAP_OAST_SERVICE:-}
+      # Headless-browser engine (browser_engine.py) + CDP collector (cdp.py). Points at the optional
+      # headless-chrome sidecar; when that profile isn't running it just degrades gracefully (unreachable
+      # -> empty result), so the HTTP engine is never affected. Enable the browser world with:
+      #   docker compose --profile browser up -d headless-chrome
+      - CDP_BROWSER_URL=${CDP_BROWSER_URL:-http://headless-chrome:3000}
+      # Offensive intel feeds (Phase 0): the intel-feeds sidecar writes KEV/CAPEC snapshots here and
+      # the agent reads them to enrich the technique registry (known-exploited flags, CAPEC patterns).
+      - INTEL_FEEDS_DIR=/app/data/intel_feeds
+      # Phase 1 first-class Technique store (ingested candidates + human-review decisions). Agent-writable.
+      - TECHNIQUE_STORE_DIR=/app/data/techniques
+      # Attack-chain memory: per-target record of what was tried/worked/failed (feeds the planner). Agent-writable.
+      - ATTACK_CHAIN_DIR=/app/data/attack_chains
+      # Intercept proxy (proxy.py): the optional mitmproxy sidecar streams captured flows here and reads
+      # the match-and-replace rules the agent writes here. When PROXY_URL is set, the browser engine
+      # auto-routes the headless browser through it. Empty PROXY_URL = proxy features degrade to labelled
+      # empty (the HTTP + browser engines are unaffected). Enable with:
+      #   docker compose --profile proxy up -d mitmproxy
+      - PROXY_URL=${PROXY_URL:-http://mitmproxy:8080}
+      - PROXY_FLOWS_DIR=/app/data/proxy
+    ports:
+      # LOCAL-ONLY by default (matches the platform_auth local-only default). Expose externally only
+      # by explicit opt-in: APOLAKI_BIND=0.0.0.0 (and set APOLAKI_API_TOKEN when you do).
+      - "${APOLAKI_BIND:-127.0.0.1}:8000:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health', timeout=3).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    volumes:
+      - ./ui:/app/ui:ro
+      - nuclei_templates:/root/nuclei-templates
+      - bbh_data:/app/data
+      - intel_feeds_data:/app/data/intel_feeds
+      - proxy_data:/app/data/proxy
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+
+  # OWASP ZAP daemon for the run_zap DAST tool. OPT-IN (profile "dast") — ~1GB RAM, ~40s
+  # first-boot while add-ons load, so it no longer runs by default. Bring it up only when you
+  # want DAST: `docker compose --profile dast up -d zap`; the agent then auto-detects it.
+  zap:
+    image: ghcr.io/zaproxy/zaproxy@sha256:8d387b1a63e3425beef4846e39719f5af2a787753af2d8b6558c6257d7a577a2
+    profiles: ["dast"]              # ~1GB idle; opt-in. Enable with: docker compose --profile dast up -d zap
+    command: >
+      zap.sh -daemon -host 0.0.0.0 -port 8090
+      -config api.key=${ZAP_API_KEY:-bbh-zap}
+      -config api.addrs.addr.name=.*
+      -config api.addrs.addr.regex=true
+    expose:
+      - "8090"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8090/JSON/core/view/version/?apikey=${ZAP_API_KEY:-bbh-zap}"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  # ── Benchmark / lab targets (public images, pulled on `up`; NOT real engagements) ──
+  # OWASP Juice Shop, reachable at http://juice-shop:3000 on the compose network — used by
+  # Lab Mode (the ▶ Solve button), the Conquest tab, and general-scan benchmarks. safetyMode
+  # is disabled so the full XSS/NoSQL challenge set is reachable. No source is vendored: this
+  # just runs the public image.
+  juice-shop:
+    image: bkimminich/juice-shop@sha256:e68144772ebaaca0ec117b38d44903af92416793230288ef7c5437fc4f26850a
+    environment:
+      - 'NODE_CONFIG={"challenges":{"safetyMode":"disabled"}}'
+    ports:
+      - "127.0.0.1:42000:3000"
+    volumes:
+      - juiceshop_data:/juice-shop/data
+    restart: unless-stopped
+    mem_limit: 3g
+
+  # ISOLATED Juice Shop for the full-mission benchmark's --fresh-lab. Same image, but a DEDICATED
+  # volume the benchmark recreates for a genuinely fresh DB (no accounts/state bleed) WITHOUT ever
+  # touching the normal `juice-shop` / juiceshop_data a user works against. Opt-in via `--profile
+  # bench`; reachable at http://juice-shop-bench:3000 on the compose network. See scripts/fresh_lab.sh.
+  juice-shop-bench:
+    profiles: ["bench"]
+    image: bkimminich/juice-shop@sha256:e68144772ebaaca0ec117b38d44903af92416793230288ef7c5437fc4f26850a
+    environment:
+      - 'NODE_CONFIG={"challenges":{"safetyMode":"disabled"}}'
+    ports:
+      - "127.0.0.1:42001:3000"
+    volumes:
+      - juiceshop_bench_data:/juice-shop/data
+    restart: "no"
+    mem_limit: 3g
+
+  # DVWA — a SECOND lab so techniques can be validated on >=2 labs (the "generalized" bar in
+  # the Taxonomy tab). One-time setup after `up`: open http://localhost:42080, click "Create
+  # Database", log in admin/password, set DVWA Security = low. Reachable at http://dvwa on the
+  # compose network.
+  dvwa:
+    image: vulnerables/web-dvwa@sha256:dae203fe11646a86937bf04db0079adef295f426da68a92b40e3b181f337daa7
+    profiles: ["labs"]             # secondary cross-validation lab; opt-in via: docker compose --profile labs up -d
+    ports:
+      - "127.0.0.1:42080:80"
+    restart: unless-stopped
+
+  # bWAPP -- a THIRD lab, reachable at http://bwapp on the compose network. Cross-validates
+  # command_injection + path_traversal + reflected_xss (the >=2-lab "generalized" bar). One-time setup
+  # after `up`: GET http://localhost:42088/install.php?install=yes (creates the MySQL schema), then the
+  # prover logs in bee/bug at low security. Scored via per-class response oracles (no scoreboard API).
+  bwapp:
+    image: raesene/bwapp@sha256:2f41183ea9f9e8fb36678d7a2a0c8a9db9a59f4569cee02fe6664b419b2600ee
+    profiles: ["labs"]             # secondary cross-validation lab; opt-in via: docker compose --profile labs up -d
+    ports:
+      - "127.0.0.1:42088:80"
+    restart: unless-stopped
+
+  # Mutillidae (NOWASP) -- a FOURTH lab, reachable at http://mutillidae on the compose network. Its
+  # oracle confirms open_redirect on a 2nd lab (Juice Shop was the 1st) -> generalized. One-time setup
+  # after `up`: GET http://localhost:42089/set-up-database.php (builds the MySQL schema).
+  mutillidae:
+    image: citizenstig/nowasp@sha256:8bf6f283163bbc269ccfff513e4a06776325cb4957f683df9edd4ab98c6966de
+    profiles: ["labs"]             # secondary cross-validation lab; opt-in via: docker compose --profile labs up -d
+    ports:
+      - "127.0.0.1:42089:80"
+    restart: unless-stopped
+
+  # WebGoat (OWASP) -- a FIFTH lab (Java training app). Opt-in. Reachable at http://webgoat:8080 on
+  # the compose network; host http://localhost:42084/WebGoat. Local-only bind. No manual setup.
+  webgoat:
+    image: webgoat/webgoat@sha256:3101bd9e7bcfe122d7ef91e690ef3720de36cc4e86b3d06763a1ddf2e2751a4b
+    profiles: ["labs"]
+    ports:
+      - "127.0.0.1:42084:8080"
+    restart: unless-stopped
+
+  # OPTIONAL headless Chrome for the CDP RUNTIME collector (agent/cdp.py) — collects service
+  # workers, runtime XHR/GraphQL endpoints, lazy JS chunks and storage a curl can't see. NOT in
+  # the default stack (heavy). Activate with:
+  #   docker compose --profile browser up -d headless-chrome
+  #   (and set CDP_BROWSER_URL=http://headless-chrome:3000 for the agent)
+  headless-chrome:
+    image: ghcr.io/browserless/chromium@sha256:07f6561d607b80312cc9b2500e98e40cf1eb0276fb647984fa074c96b9dd41dc
+    profiles: ["browser"]
+    environment:
+      - CONCURRENT=2
+      - TIMEOUT=30000
+    expose:
+      - "3000"
+    restart: unless-stopped
+
+  # OPTIONAL intercepting proxy (proxy.py) -- Apolaki's Burp/ZAP-core man-in-the-middle. mitmdump loads
+  # the Apolaki addon (mitm_addon.py, mounted read-only from ./agent): it streams every redacted flow to
+  # the shared proxy_data volume and applies the match-and-replace rules file the agent writes there. The
+  # browser engine auto-routes through it (Chrome --proxy-server) when PROXY_URL is set on the agent. NOT
+  # in the default stack. Activate with:
+  #   docker compose --profile proxy up -d mitmproxy
+  # (bring up the browser too for full capture: `--profile browser --profile proxy up -d`)
+  mitmproxy:
+    image: mitmproxy/mitmproxy@sha256:00b77b5d8804c8ad18cb6caefbf9d5849e895e8986c5ce011f4ae30f4385962f
+    profiles: ["proxy"]
+    # The image entrypoint gosu-drops to the unprivileged `mitmproxy` user, which can't write the
+    # root-owned shared volume (the addon's flow writes would be silently denied). Override the entrypoint
+    # to make /data writable and run mitmdump directly so the addon can stream flows to the shared volume.
+    user: root
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - "mkdir -p /data && chmod 0777 /data && exec mitmdump --listen-host 0.0.0.0 -p 8080 -s /addon/mitm_addon.py --set termlog_verbosity=info"
+    environment:
+      - PROXY_FLOWS_DIR=/data
+    volumes:
+      - ./agent/mitm_addon.py:/addon/mitm_addon.py:ro
+      - proxy_data:/data
+    expose:
+      - "8080"
+    restart: unless-stopped
+
+  # Offensive intel feeds (Phase 0): an INDEPENDENT deterministic ingestion service. Pulls Tier-A,
+  # redistributable sources (CISA KEV + MITRE CAPEC) on a schedule and writes normalized JSON
+  # snapshots to a shared volume; the agent reads them to enrich the technique registry with
+  # known-exploited-in-the-wild flags + CAPEC attack patterns. No crawl, no LLM, nothing auto-fires.
+  # Reuses the agent image, just a different entrypoint. Last arg = refresh interval in seconds (6h).
+  intel-feeds:
+    build: ./agent
+    command: ["python", "-m", "intel_feeds", "serve", "/app/data/intel_feeds", "21600"]
+    environment:
+      - INTEL_FEEDS_DIR=/app/data/intel_feeds
+      # Set INTEL_FEEDS_ATTACK=1 to also pull the (large ~47MB) MITRE ATT&CK Enterprise STIX bundle.
+      - INTEL_FEEDS_ATTACK=${INTEL_FEEDS_ATTACK:-}
+    volumes:
+      - intel_feeds_data:/app/data/intel_feeds
+    restart: unless-stopped
+
+volumes:
+  nuclei_templates:
+  bbh_data:
+  juiceshop_data:
+  juiceshop_bench_data:      # dedicated to juice-shop-bench; recreated by --fresh-lab, never the user's data
+  intel_feeds_data:
+  proxy_data:

@@ -39,6 +39,26 @@ or test any system you do not own or have explicit written permission to
 test. Unauthorized access is illegal. See `DISCLAIMER.md` for the full
 legal disclaimer inherited from upstream.
 
+## Bundled subsystem: apolaki (eBruno-Sec/MISC)
+
+The [`apolaki/`](apolaki/) directory vendors the **eBruno-Sec/MISC `apolaki`** tool
+wholesale as a self-contained subsystem — an AI-powered web-app security-testing platform
+(autonomous ReAct hunt, exploit tooling, browser DAST, request workbench, cross-role
+access checks, rule-based playbooks) that runs as **its own stack with its own UI at
+`http://localhost:8000`**, alongside GungnirPT, with its own authorized-testing guardrails
+(hard scope enforcement + HITL approval gate) kept intact.
+
+```bash
+cd apolaki && cp .env.example .env   # add your LLM key
+docker compose up -d agent           # apolaki UI on :8000
+```
+
+This bundle makes apolaki's full feature set available immediately. Individual
+capabilities are *also* being ported natively into the GungnirPT recon pipeline (see
+[readmes/README.APOLAKI_INTEGRATION.md](readmes/README.APOLAKI_INTEGRATION.md) and
+[readmes/README.PASSIVE_INTEL.md](readmes/README.PASSIVE_INTEL.md)). See
+[apolaki/VENDORED.md](apolaki/VENDORED.md) for details and attribution.
+
 ## Status of the adaptation
 
 The repository currently contains the verbatim RedAmon source tree as
