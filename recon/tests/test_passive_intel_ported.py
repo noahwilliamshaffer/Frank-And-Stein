@@ -23,6 +23,7 @@ from recon.main_recon_modules import dorks, cloud_intel, dns_intel, github_recon
 from recon.main_recon_modules import dependency_intel, sourcemap_intel, exposure_scan, cloud_iam
 from recon.main_recon_modules import fingerprint_scan, playbook
 from recon.main_recon_modules import playbook_engine
+from recon.main_recon_modules import scope_engine
 
 
 # ── dorks ────────────────────────────────────────────────────────
@@ -375,3 +376,35 @@ def test_playbook_run_with_explicit_recon():
     assert r["metadata"]["scan_type"] == "playbook"
     assert r["playbook"]["card_count"] == len(r["playbook"]["cards"])
     assert any(c.get("key") == "email-spoof" for c in r["playbook"]["cards"])
+
+
+# ── scope engine (Phase 0 envelope — apolaki scope enforcement) ──
+def test_scope_engine_in_and_out_of_scope():
+    eng = scope_engine.ScopeEngine()
+    eng.load_manual(["example.com"], [], "TestProgram")
+    ok, _ = eng.validate("example.com")
+    assert ok is True
+    ok_sub, _ = eng.validate("sub.example.com")   # bare domain covers subdomains
+    assert ok_sub is True
+    bad, reason = eng.validate("evil.com")
+    assert bad is False
+
+
+def test_scope_engine_deny_overrides_allow():
+    eng = scope_engine.ScopeEngine()
+    eng.load_manual(["example.com"], ["secret.example.com"], "P")
+    blocked, reason = eng.validate("secret.example.com")
+    assert blocked is False and "out of scope" in reason.lower()
+
+
+def test_scope_engine_wildcard_match():
+    eng = scope_engine.ScopeEngine()
+    eng.load_manual(["*.example.com"], [], "P")
+    ok, _ = eng.validate("api.example.com")
+    assert ok is True
+
+
+def test_scope_parse_plain_sections():
+    parsed = scope_engine.parse_scope("example.com\napi.example.com\n")
+    ins, outs = scope_engine.web_targets(parsed)
+    assert "example.com" in ins
